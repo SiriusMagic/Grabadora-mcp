@@ -5,3 +5,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Grabadora"
 include(":app")
+include(":familia")

@@ -35,9 +35,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.content.Context
+import com.zirakusa.familia.Languages
 
 /** Creates the state and does what the screens ask: permissions, the recorder service, playing, sharing, renaming, deleting. */
 class MainActivity : ComponentActivity() {
+    /** Ajustes › Idioma (family module, as in Stone). */
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(Languages.wrap(newBase))
+
     private lateinit var state: RecState
     private val library by lazy { Library(this) }
     private val playback: Playback by lazy { Playback(this) { state.playing = false; state.position = 0; playback.seek(0) } }

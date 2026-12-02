@@ -3,6 +3,7 @@ package com.zirakusa.grabadora
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
@@ -155,7 +156,12 @@ class ScreenshotsTest {
         assertEquals(256, state.quality.kbps); assertEquals(48_000, state.sampleRate)
         compose.onNodeWithText("Modo MCP").assertExists()
         shot("settings")
-        compose.onNodeWithText("Lo controla Arka", substring = true).assertExists()
+        // The family's settings from Stone (module familia).
+        listOf("Dejar que la IA escuche las grabaciones", "Pantalla inmersiva", "Idioma", "Modo MCP", "Opiniones y sugerencias", "Sobre Grabadora").forEach { compose.onNodeWithText(it).performScrollTo().assertExists() }
+        compose.onNodeWithText("Temas y personalización").performScrollTo().performClick()
+        compose.onNodeWithText("Restablecer personalización").performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("Atrás").performScrollTo().performClick()
+        compose.onNodeWithText("Sobre Grabadora").performScrollTo().assertExists()
         shot("mcp")
         state.page = Page.LIST
         state.changeTheme(ThemeMode.DARK)

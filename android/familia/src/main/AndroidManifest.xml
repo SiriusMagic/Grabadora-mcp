@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Ajustes › Modo MCP opens Arka (Gateway Hub), when it is installed. -->
+    <queries>
+        <package android:name="com.zirakusa.gatewayhub" />
+    </queries>
+    <application>
+        <!-- «Agitar para reportar»: the screenshot of what was on screen, shared only if the person sends the report.
+             Its own class, so it never clashes with an app's FileProvider. -->
+        <provider android:name="com.zirakusa.familia.ReportFiles" android:authorities="${applicationId}.familia.reports"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/familia_reports" />
+        </provider>
+    </application>
+</manifest>
