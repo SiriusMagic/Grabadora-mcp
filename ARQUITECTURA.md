@@ -23,3 +23,11 @@ Reglas:
 - Archivos de pantalla de unas 150 líneas como mucho; si crece, se divide.
 - `ScreenshotsTest` usa fechas fijas (noviembre de 2026, Ecuador). Los diálogos se capturan con `captureScreenRoboImage`;
   el de «Renombrar» no tiene captura (su campo de texto no deja a Compose quedarse quieto en Robolectric).
+
+## Ajustes compartidos (módulo `familia/`)
+`android/familia` trae los Ajustes que toda la familia copia de Stone: Temas y personalización (`LookPage`: vista previa,
+tema, acento con «Mío», tamaño de letra, icono), Pantalla inmersiva, Idioma, Modo MCP, Opiniones y sugerencias (con
+«Agitar para reportar» y captura) y «Sobre Grabadora». El tema de la app lo envuelve con `FamiliaHost` y le pasa sus colores;
+Ajustes pinta `FamiliaSettingsRows` y abre `FamiliaPageScreen`. **No se edita aquí**: el original vive en Inicio
+(`laucher-mcp/android/familia`) y se copia con `python3 tools/sync_familia.py`. Sus pruebas corren con
+`:app:testDebugUnitTest`.
