@@ -1,4 +1,4 @@
-# Sin publicar
+# Grabadora 0.6.0
 
 - **Nuevo: Transcripción con Arka.** En el reproductor, «Transcribir con Arka»: Grabadora ya sabe a dónde mandar el
   audio. Arka lo escribe con Whisper en el teléfono (sin internet), con el avance a la vista; si sales, sigue con una
@@ -9,6 +9,11 @@
 - **MCP:** `rec_transcript` (estado y texto) y `rec_transcribe` (pedirlo, lectura y escritura). El texto solo sale con
   «Dejar que la IA escuche las grabaciones» encendido, igual que el audio. Lucía: «qué dice la grabación reunión» y
   «transcribe la grabación reunión».
+- **Historial de accesos del Modo MCP:** cada petición que llega por el enlace público, o desde otra app del
+  teléfono, queda anotada: cuándo, desde qué dirección, la respuesta (401 token equivocado, 429 demasiadas…) y qué
+  herramienta se pidió; nunca el token ni los argumentos. Las últimas 200, solo en el teléfono y fuera de copias.
+  Solo Arka (misma firma) lo lee y lo muestra en MCP › Puertos, con aviso si alguien insiste. Esta app no abre
+  ningún puerto: solo el hub, con su token, llega a ella por el relay.
 
 # Grabadora 0.5.0
 

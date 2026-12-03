@@ -46,18 +46,21 @@ internal object Legacy {
 }
 
 class HubLinkProvider : ContentProvider() {
-    override fun onCreate() = true
+    override fun onCreate(): Boolean { context?.let(AccessLog::init); return true }
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         if (method !in METHODS) return null
         val context = context ?: return null
         val caller = callingPackage
         val same = caller != null && context.packageManager.checkSignatures(context.packageName, caller) == PackageManager.SIGNATURE_MATCH
         if (same) McpMode.load(context)
+        if (!same) AccessLog.add("phone", caller ?: "?", 403, method)
+        else if (method == "tool") AccessLog.add("phone", caller, 200, AccessLog.what(extras?.getString("request")))
         return when (method) {
             "connect" -> HubLink.connect(same)
             "disconnect" -> HubLink.disconnect(same)
             "status" -> HubLink.status(same)
             "tool" -> HubLink.tool(same, extras?.getString("request"))
+            "access_log" -> if (same) Bundle().apply { putString("log", AccessLog.json()) } else HubLink.answer(false)
             else -> HubLink.answer(same)
         }
     }
@@ -67,5 +70,5 @@ class HubLinkProvider : ContentProvider() {
     override fun delete(uri: Uri, s: String?, a: Array<out String>?) = 0
     override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
 
-    private companion object { val METHODS = setOf("link", "connect", "disconnect", "status", "tool") }
+    private companion object { val METHODS = setOf("link", "connect", "disconnect", "status", "tool", "access_log") }
 }
