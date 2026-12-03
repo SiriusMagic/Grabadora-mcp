@@ -71,6 +71,7 @@ class RelayLink(private val relayUrl: String, private val device: String, privat
         val result = runCatching {
             runBlocking { handler.handle(message.optString("method", "POST"), message.optString("path", "/mcp"), headers, query, message.optString("body")) }
         }.getOrElse { Reply(500, """{"jsonrpc":"2.0","id":null,"error":{"code":-32603,"message":"Grabadora: internal error"}}""") }
+        AccessLog.add("relay", message.optString("client"), result.status, AccessLog.what(message.optString("body")))
         return reply(message, result)
     }
 
