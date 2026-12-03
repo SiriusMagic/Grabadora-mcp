@@ -5,6 +5,8 @@ import com.zirakusa.grabadora.data.Clock
 import com.zirakusa.grabadora.data.Names
 import com.zirakusa.grabadora.data.Recording
 import com.zirakusa.grabadora.data.Search
+import com.zirakusa.grabadora.data.TranscriptInfo
+import com.zirakusa.grabadora.data.TranscriptStatus
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -24,13 +26,18 @@ interface RecorderData {
     fun aiListen(): Boolean = false
     /** Up to [max] bytes of [recording]'s file from [offset]; null if it can't be read (deleted meanwhile, not ours…). */
     fun read(recording: Recording, offset: Long, max: Int): ByteArray? = null
+    /** The text Arka wrote for [recording] (or how far it got). */
+    fun transcript(recording: Recording): TranscriptInfo = TranscriptInfo(TranscriptStatus.NONE)
+    /** Asks Arka to write [recording] down; the answer comes later (WAITING), or why it can't (NO_ARKA, NO_MODEL). */
+    fun transcribe(recording: Recording): TranscriptStatus = TranscriptStatus.NO_ARKA
 }
 
 /** An expected failure the AI can read (structuredContent.error.code), never a crash. */
 class ToolFailure(val code: String, message: String) : Exception(message)
 
 /**
- * Grabadora's MCP tools: list the recordings and read one with its flags; with a read-and-write token also rename one.
+ * Grabadora's MCP tools: list the recordings, read one with its flags and its transcript; with a read-and-write token
+ * also rename one, read its audio or ask Arka to write it down.
  * There is no tool to record, to listen or to delete, and there never will be: recording and deleting are only done
  * by the person on the phone. Arguments are checked one by one; nothing is ever run as code.
  */
@@ -59,7 +66,12 @@ object RecTools {
             true, schema(listOf("id", "name"), id, "name" to prop("string", "The new name, up to ${Names.MAX} characters."))),
         Tool("rec_audio", "The audio of one recording, so it can be transcribed: its date and time, length and size, and the .m4a " +
             "(AAC) as base64 in parts (join parts 1…parts in order). Only if the person allowed it in Grabadora › Ajustes; " +
-            "otherwise NOT_ALLOWED.", true, schema(listOf("id"), id, "part" to prop("integer", "Which part, from 1 (default 1).")))
+            "otherwise NOT_ALLOWED.", true, schema(listOf("id"), id, "part" to prop("integer", "Which part, from 1 (default 1)."))),
+        Tool("rec_transcript", "The text of one recording, written by Arka on the phone (Whisper): status (NONE, WAITING, " +
+            "WORKING with progress 0–1, DONE, FAILED, NO_MODEL, NO_ARKA) and, when DONE, the text (only with «Dejar que la IA " +
+            "escuche las grabaciones» on; otherwise text_hidden).", false, schema(listOf("id"), id)),
+        Tool("rec_transcribe", "Asks Arka to write one recording down on the phone (no internet). It takes a while: read the " +
+            "result later with rec_transcript. NO_ARKA if Arka is not installed.", true, schema(listOf("id"), id)),
     )
 
     fun available(access: Access) = tools.filter { !it.write || access == Access.WRITE }
@@ -76,6 +88,16 @@ object RecTools {
             "rec_list" -> list(args, data, zone)
             "rec_get" -> JSONObject().put("recording", details(find(args, data), zone))
             "rec_audio" -> audio(args, data, zone)
+            "rec_transcript" -> find(args, data).let { r -> transcript(r, data.transcript(r), zone, data) }
+            "rec_transcribe" -> find(args, data).let { r ->
+                val current = data.transcript(r)
+                if (current.status == TranscriptStatus.DONE || current.busy) transcript(r, current, zone, data)
+                else when (val status = data.transcribe(r)) {
+                    TranscriptStatus.NO_ARKA -> throw ToolFailure("NO_ARKA", "Arka is not installed: it is the app that writes recordings down.")
+                    TranscriptStatus.NO_MODEL -> throw ToolFailure("NO_MODEL", "Arka has no Whisper model yet: download one in Arka › Ajustes.")
+                    else -> transcript(r, TranscriptInfo(status), zone, data)
+                }
+            }
             else -> rename(args, data, zone)
         }
     }
@@ -120,6 +142,16 @@ object RecTools {
             .put("how", "Join audio_base64 of parts 1 to $parts in order, decode it and you have the .m4a (AAC) to transcribe.")
             .put("audio_base64", java.util.Base64.getEncoder().encodeToString(bytes))
     }
+
+    /** The text is what was said, so it leaves only like the audio: with «Dejar que la IA escuche» on. */
+    private fun transcript(r: Recording, t: TranscriptInfo, zone: ZoneId, data: RecorderData) = JSONObject().put("recording", summary(r, zone))
+        .put("status", t.status.name).apply {
+            if (t.status == TranscriptStatus.WORKING) put("progress", Math.round(t.progress * 100) / 100.0)
+            if (t.status == TranscriptStatus.DONE) {
+                if (data.aiListen()) put("text", t.text)
+                else put("text_hidden", "The person hasn't let the AI listen to recordings (Grabadora › Ajustes › «Dejar que la IA escuche las grabaciones»).")
+            }
+        }
 
     private fun integer(value: Any?): Long? = (value as? Number)?.takeIf { it is Int || it is Long }?.toLong()
 

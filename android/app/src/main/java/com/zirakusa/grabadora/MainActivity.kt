@@ -23,6 +23,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.zirakusa.grabadora.data.Names
 import com.zirakusa.grabadora.data.Recording
+import com.zirakusa.grabadora.data.Transcripts
 import com.zirakusa.grabadora.mcp.McpMode
 import com.zirakusa.grabadora.ui.AppActions
 import com.zirakusa.grabadora.ui.GrabadoraApp
@@ -73,7 +74,7 @@ class MainActivity : ComponentActivity() {
             mark = { RecorderService.send(this, RecorderService.ACTION_MARK) }, done = { RecorderService.send(this, RecorderService.ACTION_STOP) },
             opened = ::opened, closed = { stopPlaying(); playback.release() }, togglePlay = ::togglePlay, seek = { playback.seek(it) },
             speed = { playback.speed(it) }, share = ::share, rename = ::rename, delete = ::delete, older = { readAudio.launch(READ_AUDIO) },
-            openArka = ::openArka)
+            openArka = ::openArka, copy = ::copyText, transcribe = { ArkaTranscribe.request(this, it) }, toNotes = ::toNotes)
         setContent {
             RecTheme(state.themeMode, state.accent) {
                 val light = RecColors.isLight
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
                     WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
                 }
                 LaunchedEffect(Session.saved) { reload() }
+                LaunchedEffect(ArkaTranscribe.version) { state.transcriptsVersion = ArkaTranscribe.version }
                 LaunchedEffect(Session.failed) { if (Session.failed > 0) Toast.makeText(this@MainActivity, R.string.record_failed, Toast.LENGTH_LONG).show() }
                 BackHandler(Session.active) { moveTaskToBack(true) }
                 BackHandler(!Session.active && (state.page != Page.LIST || state.selection.on || state.searching), onBack = ::back)
@@ -172,6 +174,22 @@ class MainActivity : ComponentActivity() {
     private fun ask(sender: IntentSender, then: () -> Unit) { retry = then; consent.launch(IntentSenderRequest.Builder(sender).build()) }
 
     /** «Modo MCP» in Ajustes: it is turned on, allowed on the phone and given tokens in Arka, so this opens Arka. */
+    private fun copyText(text: String) {
+        getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(getString(R.string.transcript_title), text))
+        if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.transcript_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    /** «Enviar a Notas» / «Borrar y enviar a Notas»: the note first; only once Notas has it does the recording go to the trash. */
+    private fun toNotes(r: Recording, deleteAfter: Boolean) {
+        val text = state.transcript(r.id).text.takeIf { it.isNotBlank() } ?: return
+        lifecycleScope.launch {
+            val id = withContext(Dispatchers.IO) { NotesInbox.add(this@MainActivity, Transcripts.noteTitle(r), Transcripts.noteBody(r, text, state.zone)) }
+            if (id == null) return@launch Toast.makeText(this@MainActivity, R.string.transcript_no_notes, Toast.LENGTH_LONG).show()
+            Toast.makeText(this@MainActivity, R.string.transcript_sent, Toast.LENGTH_SHORT).show()
+            if (deleteAfter) { stopPlaying(); playback.release(); state.closePlayer(); delete(listOf(r)) }
+        }
+    }
+
     private fun openArka() {
         val open = packageManager.getLaunchIntentForPackage("com.zirakusa.gatewayhub")
         if (open != null) startActivity(open) else Toast.makeText(this, R.string.mcp_no_arka, Toast.LENGTH_LONG).show()

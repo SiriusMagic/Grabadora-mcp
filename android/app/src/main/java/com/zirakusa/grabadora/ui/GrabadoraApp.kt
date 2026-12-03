@@ -41,6 +41,10 @@ class AppActions(
     /** «Grabaciones anteriores»: asks for the permission to read audio. */
     val older: () -> Unit = {},
     val copy: (String) -> Unit = {},
+    /** «Transcribir con Arka» (or «Reintentar»). */
+    val transcribe: (Recording) -> Unit = {},
+    /** «Enviar a Notas»; with true, «Borrar y enviar a Notas» (already confirmed): the note first, then the trash. */
+    val toNotes: (Recording, Boolean) -> Unit = { _, _ -> },
     val openArka: () -> Unit = {},
 )
 

@@ -122,12 +122,14 @@ class Library(private val context: Context) {
      * deleted. Throws SecurityException for a recording this install did not make.
      */
     fun delete(r: Recording): Boolean {
-        if (!modern) return File(dir(), r.fileName).delete().also { if (it) { meta.forget(r.id); Waves.forget(context, r.id) } }
+        if (!modern) return File(dir(), r.fileName).delete().also { if (it) forget(r.id) }
         val uri = r.uri.toUri()
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
             resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_TRASHED, 1) }, null, null) > 0
-        else (resolver.delete(uri, null, null) > 0).also { if (it) { meta.forget(r.id); Waves.forget(context, r.id) } }
+        else (resolver.delete(uri, null, null) > 0).also { if (it) forget(r.id) }
     }
+
+    private fun forget(id: Long) { meta.forget(id); Waves.forget(context, id); com.zirakusa.grabadora.data.TranscriptStore(SharedValues(context)).forget(id) }
 
     /** Android 11+: the system's own «move to trash?» for recordings this install did not make. */
     @RequiresApi(Build.VERSION_CODES.R)

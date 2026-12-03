@@ -12,6 +12,8 @@ import com.zirakusa.grabadora.data.Recording
 import com.zirakusa.grabadora.data.Search
 import com.zirakusa.grabadora.data.Selection
 import com.zirakusa.grabadora.data.Settings
+import com.zirakusa.grabadora.data.TranscriptInfo
+import com.zirakusa.grabadora.data.TranscriptStore
 import com.zirakusa.grabadora.ui.theme.Accent
 import com.zirakusa.grabadora.ui.theme.ThemeMode
 import java.time.ZoneId
@@ -28,6 +30,13 @@ enum class Dialog { RENAME, DELETE, DETAILS }
  */
 class RecState(values: KeyValues, val zone: ZoneId = ZoneId.systemDefault()) {
     private val settings = Settings(values)
+    private val transcripts = TranscriptStore(values)
+    /** Bumped when Arka writes (progress, text), so the player reads the store again. */
+    var transcriptsVersion by mutableIntStateOf(0)
+    /** «¿Borrar la grabación?» before «Borrar y enviar a Notas». */
+    var askDeleteToNotes by mutableStateOf(false)
+
+    fun transcript(id: Long): TranscriptInfo = transcriptsVersion.let { transcripts.get(id) }
 
     var page by mutableStateOf(Page.LIST)
     var recordings by mutableStateOf(emptyList<Recording>()); private set
@@ -60,7 +69,7 @@ class RecState(values: KeyValues, val zone: ZoneId = ZoneId.systemDefault()) {
     }
 
     fun open(r: Recording) { current = r; wave = null; position = 0; playing = false; page = Page.PLAYER }
-    fun closePlayer() { playing = false; page = Page.LIST }
+    fun closePlayer() { playing = false; askDeleteToNotes = false; page = Page.LIST }
 
     /** A tap: in selection mode it picks or unpicks; otherwise the caller opens the recording (true). */
     fun tap(r: Recording): Boolean {

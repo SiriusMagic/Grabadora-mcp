@@ -36,6 +36,8 @@ class McpTest {
     private var renames = 0
     private var listening = false
     private var readable = true
+    private val texts = mutableMapOf<Long, com.zirakusa.grabadora.data.TranscriptInfo>()
+    private var arka: com.zirakusa.grabadora.data.TranscriptStatus = com.zirakusa.grabadora.data.TranscriptStatus.WAITING
     private val data = object : RecorderData {
         override fun aiListen() = listening
         override fun read(recording: Recording, offset: Long, max: Int): ByteArray? =
@@ -49,6 +51,8 @@ class McpTest {
             return r
         }
         override fun zone(): ZoneId = zone
+        override fun transcript(recording: Recording) = texts[recording.id] ?: com.zirakusa.grabadora.data.TranscriptInfo(com.zirakusa.grabadora.data.TranscriptStatus.NONE)
+        override fun transcribe(recording: Recording) = arka.also { if (it == com.zirakusa.grabadora.data.TranscriptStatus.WAITING) texts[recording.id] = com.zirakusa.grabadora.data.TranscriptInfo(it) }
     }
     private val writer = Token("grb_" + "w".repeat(40), Access.WRITE)
     private val reader = Token("grb_" + "r".repeat(40), Access.READ)
@@ -66,8 +70,8 @@ class McpTest {
     private fun names(token: Token) = rpc(token, "tools/list").getJSONArray("tools").let { t -> (0 until t.length()).map { t.getJSONObject(it).getString("name") } }
 
     @Test fun listsTheTools() {
-        assertEquals(listOf("rec_list", "rec_get", "rec_rename", "rec_audio"), names(writer))
-        assertEquals(listOf("rec_list", "rec_get"), names(reader))
+        assertEquals(listOf("rec_list", "rec_get", "rec_rename", "rec_audio", "rec_transcript", "rec_transcribe"), names(writer))
+        assertEquals(listOf("rec_list", "rec_get", "rec_transcript"), names(reader))
         val init = rpc(writer, "initialize")
         assertEquals("grabadora", init.getJSONObject("serverInfo").getString("name"))
         assertEquals("redirect", init.getJSONObject("_meta").getJSONObject(McpHandler.TOKEN_META).getString("kind"))
@@ -94,6 +98,32 @@ class McpTest {
         assertEquals(1_048_576, one.getLong("size_bytes")); assertEquals("01:05", one.getString("length"))
         val mark = one.getJSONArray("markers").getJSONObject(1)
         assertEquals(2, mark.getInt("n")); assertEquals(40.0, mark.getDouble("at_seconds"), 0.0); assertEquals("00:40", mark.getString("at"))
+    }
+
+    /** The text Arka writes: asked with a read-and-write token, read with any; never the audio or where the file is. */
+    @Test fun transcripts() {
+        val none = ok("rec_transcript", JSONObject().put("id", 1))
+        assertEquals("NONE", none.getString("status")); assertFalse(none.has("text"))
+        assertEquals("WAITING", ok("rec_transcribe", JSONObject().put("id", 1)).getString("status"))
+        assertEquals("WAITING", ok("rec_transcript", JSONObject().put("id", 1)).getString("status"))
+        texts[1] = com.zirakusa.grabadora.data.TranscriptInfo(com.zirakusa.grabadora.data.TranscriptStatus.WORKING, 0.456f)
+        assertEquals(0.46, ok("rec_transcript", JSONObject().put("id", 1)).getDouble("progress"), 0.0)
+        texts[1] = com.zirakusa.grabadora.data.TranscriptInfo(com.zirakusa.grabadora.data.TranscriptStatus.DONE, 0f, "Hola equipo.")
+        val hidden = tool("rec_transcript", JSONObject().put("id", 1), reader).getJSONObject("structuredContent")
+        assertFalse(hidden.has("text")); assertTrue(hidden.has("text_hidden"))   // the words are the recording: only like rec_audio
+        listening = true
+        val done = tool("rec_transcript", JSONObject().put("id", 1), reader).getJSONObject("structuredContent")
+        assertEquals("Hola equipo.", done.getString("text"))
+        assertEquals("DONE", ok("rec_transcribe", JSONObject().put("id", 1)).getString("status"))   // already written: not asked again
+        assertFalse(done.toString().contains("content://"))
+        arka = com.zirakusa.grabadora.data.TranscriptStatus.NO_ARKA
+        assertEquals("NO_ARKA", code("rec_transcribe", JSONObject().put("id", 2)))
+        arka = com.zirakusa.grabadora.data.TranscriptStatus.NO_MODEL
+        assertEquals("NO_MODEL", code("rec_transcribe", JSONObject().put("id", 2)))
+        assertEquals("BAD_ARGUMENT", code("rec_transcript", JSONObject()))
+        assertEquals("BAD_ARGUMENT", code("rec_transcribe", JSONObject().put("id", "1")))
+        assertEquals("NOT_FOUND", code("rec_transcript", JSONObject().put("id", 99)))
+        assertEquals("READ_ONLY", code("rec_transcribe", JSONObject().put("id", 2), reader))
     }
 
     @Test fun renames() {

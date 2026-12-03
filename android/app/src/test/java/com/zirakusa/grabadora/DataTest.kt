@@ -12,6 +12,10 @@ import com.zirakusa.grabadora.data.Run
 import com.zirakusa.grabadora.data.Search
 import com.zirakusa.grabadora.data.Selection
 import com.zirakusa.grabadora.data.Settings
+import com.zirakusa.grabadora.data.TranscriptInfo
+import com.zirakusa.grabadora.data.TranscriptStatus
+import com.zirakusa.grabadora.data.TranscriptStore
+import com.zirakusa.grabadora.data.Transcripts
 import com.zirakusa.grabadora.data.Waveform
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -116,5 +120,30 @@ class DataTest {
         val list = listOf(rec(1, "Vieja", 10), rec(2, "Clase", 20, 62_000))
         assertEquals(listOf("Grabando · 00:01:05", "2 grabaciones", "Última: Clase · 01:02"), SummaryLines.lines(list, RecStatus.RECORDING, 65_000, t))
         assertEquals("En pausa · 00:00:02", SummaryLines.lines(list, RecStatus.PAUSED, 2_000, t).first())
+    }
+
+    @Test fun transcriptsAreKeptAndSentToNotes() {
+        val kv = MapValues()
+        val store = TranscriptStore(kv)
+        assertEquals(TranscriptStatus.NONE, store.get(7).status)
+        assertTrue(store.get(7).canAsk)
+        store.waiting(7); assertTrue(store.get(7).busy)
+        store.progress(7, 1.5f); assertEquals(1f, store.get(7).progress, 0f)
+        store.done(7, "Hola.", "1\n00:00:00,000 --> 00:00:01,000\nHola.\n\n")
+        assertEquals(TranscriptInfo(TranscriptStatus.DONE, 0f, "Hola."), store.get(7))
+        store.progress(7, 0.2f); assertEquals(TranscriptStatus.DONE, store.get(7).status)      // a late progress never undoes it
+        assertTrue(store.srt(7)!!.contains("-->"))
+        store.forget(7); assertEquals(TranscriptStatus.NONE, store.get(7).status); assertEquals(null, store.srt(7))
+        assertEquals(TranscriptStatus.DONE, Transcripts.status(null))
+        assertEquals(TranscriptStatus.NO_MODEL, Transcripts.status("NO_MODEL"))
+        assertEquals(TranscriptStatus.FAILED, Transcripts.status("ANYTHING"))
+        val zone = java.time.ZoneId.of("America/Guayaquil")
+        val date = java.time.ZonedDateTime.of(2026, 12, 3, 10, 25, 0, 0, zone).toInstant().toEpochMilli()
+        val r = Recording(5, "Reunión", "Reunión.m4a", date, 62_000, 1_000)
+        val older = Recording(4, "Antes", "Antes.m4a", date - 1000, 5_000, 1_000)
+        store.done(4, "x", null)
+        assertEquals(listOf(5L), Transcripts.pending(listOf(older, r, Recording(6, "Vacía", "Vacía.m4a", date, 0, 0)), store).map { it.id })
+        assertEquals("🎙 Reunión", Transcripts.noteTitle(r))
+        assertEquals("Texto.\n\n— Grabadora · 3 dic 2026, 10:25 · 01:02", Transcripts.noteBody(r, " Texto. ", zone))
     }
 }
