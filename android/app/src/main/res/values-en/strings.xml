@@ -101,4 +101,24 @@
     <string name="mcp_no_arka">Install Arka to turn MCP mode on.</string>
     <string name="mcp_listen">Let the AI listen to recordings</string>
     <string name="mcp_listen_hint">So a model can transcribe them to text: with this on, an AI with a read-and-write token can ask for a recording\'s audio (with its date and time, length and size). Off, the audio never leaves.</string>
+    <!-- Transcript (Arka writes it on the phone) -->
+    <string name="transcript_title">Transcript</string>
+    <string name="transcript_ask">Transcribe with Arka</string>
+    <string name="transcript_retry">Try again</string>
+    <string name="transcript_hint">Arka writes it on the phone, with Whisper and no internet.</string>
+    <string name="transcript_waiting">Waiting for Arka…</string>
+    <string name="transcript_working">Arka is writing… %1$d %%</string>
+    <string name="transcript_failed">This recording could not be transcribed.</string>
+    <string name="transcript_no_model">Arka has no voice model yet: download one in Arka › Settings › Speech recognition.</string>
+    <string name="transcript_no_arka">Install Arka to transcribe your recordings.</string>
+    <string name="transcript_empty">(No words)</string>
+    <string name="transcript_copy">Copy</string>
+    <string name="transcript_copied">Copied</string>
+    <string name="transcript_to_notes">Send to Notes</string>
+    <string name="transcript_delete_to_notes">Delete and send to Notes</string>
+    <string name="transcript_delete_ask_title">Delete the recording?</string>
+    <string name="transcript_delete_ask">The transcript is saved as a new note in Notes and the recording goes to the trash.</string>
+    <string name="transcript_sent">Sent to Notes</string>
+    <string name="transcript_no_notes">Could not send: install Notes.</string>
+    <string name="act_permission">Family actions</string>
 </resources>

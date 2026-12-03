@@ -2,6 +2,8 @@ package com.zirakusa.grabadora
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
@@ -41,12 +43,16 @@ import kotlin.math.sin
 class ScreenshotsTest {
     @get:Rule val compose = createComposeRule()
     private val zone = ZoneId.of("America/Guayaquil")
-    private val state = RecState(MapValues(), zone)
+    private val values = MapValues()
+    private val state = RecState(values, zone)
+    private val transcribed = mutableListOf<Long>()
+    private val toNotes = mutableListOf<Pair<Long, Boolean>>()
     private var recorded = 0
     private val renamed = mutableListOf<String>()
     private val deleted = mutableListOf<Long>()
     private val actions = AppActions(record = { state.askMic = true }, allowMic = { recorded++ },
-        rename = { _, name -> renamed += name }, delete = { list -> deleted += list.map { it.id } })
+        rename = { _, name -> renamed += name }, delete = { list -> deleted += list.map { it.id } },
+        transcribe = { transcribed += it.id }, toNotes = { r, delete -> toNotes += r.id to delete })
 
     private fun at(d: Int, h: Int, m: Int) = ZonedDateTime.of(2026, 11, d, h, m, 40, 0, zone).toInstant().toEpochMilli()
     private fun rec(id: Long, name: String, date: Long, ms: Long, size: Long, markers: List<Long> = emptyList()) =
@@ -129,6 +135,31 @@ class ScreenshotsTest {
         Session.resume(20_000); Session.sample(0.5f, 21_000)
         assertEquals(10_000, Session.elapsed)
         assertEquals(Session.levels.size, 201)
+    }
+
+    /** «Transcripción»: ask Arka, see the progress, then the text with Copiar / Enviar a Notas / Borrar y enviar a Notas. */
+    @Test fun playerTranscript() {
+        val store = com.zirakusa.grabadora.data.TranscriptStore(values)
+        state.show(list); show()
+        compose.onNodeWithText("Reunión de equipo").performClick()
+        state.wave = FloatArray(1_502_000 / 50) { level(it) }
+        compose.onNodeWithText("Transcribir con Arka").performClick()
+        assertEquals(listOf(2L), transcribed)
+        store.progress(2, 0.35f); state.transcriptsVersion++
+        compose.onNodeWithText("Arka está escribiendo… 35 %").assertExists()
+        shot("player-transcribing")
+        store.done(2, "Buenos días a todos. Hoy revisamos el plan del trimestre: ventas, el nuevo local de Cuenca y las " +
+            "vacaciones de diciembre. Ana prepara el resumen para el viernes.", "1\n00:00:00,000 --> 00:00:04,000\nBuenos días a todos.\n\n")
+        state.transcriptsVersion++
+        compose.onNodeWithText("Buenos días a todos", substring = true).assertExists()
+        shot("player-transcript")
+        compose.onNodeWithText("Enviar a Notas").performClick()
+        compose.onNodeWithText("Borrar y enviar a Notas").performClick()
+        compose.onNodeWithText("¿Borrar la grabación?").assertExists()
+        screen("player-delete-to-notes")
+        compose.onAllNodesWithText("Borrar y enviar a Notas").onLast().performClick()
+        assertEquals(listOf(2L to false, 2L to true), toNotes)
+        store.failed(3, com.zirakusa.grabadora.data.TranscriptStatus.NO_MODEL); state.transcriptsVersion++
     }
 
     @Test fun player() {

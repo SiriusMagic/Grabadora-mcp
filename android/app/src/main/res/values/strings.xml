@@ -105,4 +105,24 @@
     <string name="mcp_no_arka">Instala Arka para activar el Modo MCP.</string>
     <string name="mcp_listen">Dejar que la IA escuche las grabaciones</string>
     <string name="mcp_listen_hint">Para que un modelo las transcriba a texto: con esto encendido, una IA con token de lectura y escritura puede pedir el audio de una grabación (con su fecha y hora, duración y peso). Apagado, el audio nunca sale.</string>
+    <!-- Transcripción (Arka la escribe en el teléfono) -->
+    <string name="transcript_title">Transcripción</string>
+    <string name="transcript_ask">Transcribir con Arka</string>
+    <string name="transcript_retry">Reintentar</string>
+    <string name="transcript_hint">Arka la escribe en el teléfono, con Whisper y sin internet.</string>
+    <string name="transcript_waiting">Esperando a Arka…</string>
+    <string name="transcript_working">Arka está escribiendo… %1$d %%</string>
+    <string name="transcript_failed">No se pudo transcribir esta grabación.</string>
+    <string name="transcript_no_model">Arka aún no tiene un modelo de voz: descarga uno en Arka › Ajustes › Reconocimiento de voz.</string>
+    <string name="transcript_no_arka">Instala Arka para transcribir tus grabaciones.</string>
+    <string name="transcript_empty">(Sin palabras)</string>
+    <string name="transcript_copy">Copiar</string>
+    <string name="transcript_copied">Copiado</string>
+    <string name="transcript_to_notes">Enviar a Notas</string>
+    <string name="transcript_delete_to_notes">Borrar y enviar a Notas</string>
+    <string name="transcript_delete_ask_title">¿Borrar la grabación?</string>
+    <string name="transcript_delete_ask">La transcripción se guarda como una nota nueva en Notas y la grabación va a la papelera.</string>
+    <string name="transcript_sent">Enviada a Notas</string>
+    <string name="transcript_no_notes">No se pudo enviar: instala Notas.</string>
+    <string name="act_permission">Acciones de la familia</string>
 </resources>

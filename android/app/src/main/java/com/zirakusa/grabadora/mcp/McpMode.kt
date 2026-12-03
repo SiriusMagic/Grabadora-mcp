@@ -96,6 +96,15 @@ class LiveData(context: Context) : RecorderData {
             buffer.copyOf(got)
         }
     }.getOrNull()
+    private val transcripts = com.zirakusa.grabadora.data.TranscriptStore(com.zirakusa.grabadora.SharedValues(context.applicationContext))
+    private val app = context.applicationContext
+    override fun transcript(recording: Recording) = transcripts.get(recording.id)
+    override fun transcribe(recording: Recording): com.zirakusa.grabadora.data.TranscriptStatus {
+        val asked = java.util.concurrent.FutureTask { com.zirakusa.grabadora.ArkaTranscribe.request(app, recording, transcripts) }
+        if (Looper.myLooper() == Looper.getMainLooper()) asked.run()
+        else { main.post(asked); runCatching { asked.get(5, java.util.concurrent.TimeUnit.SECONDS) } }   // bind from the main thread
+        return transcripts.get(recording.id).status
+    }
     override fun rename(recording: Recording, name: String): Recording? {
         if (!recording.own) return null
         return runCatching { library.rename(recording, name) }.getOrNull()?.also { main.post { McpMode.onChanged() } }

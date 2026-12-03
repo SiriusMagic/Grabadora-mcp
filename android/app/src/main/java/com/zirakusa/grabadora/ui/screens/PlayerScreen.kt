@@ -31,11 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zirakusa.grabadora.R
 import com.zirakusa.grabadora.data.Clock
+import com.zirakusa.grabadora.data.TranscriptStatus
 import com.zirakusa.grabadora.ui.AppActions
 import com.zirakusa.grabadora.ui.RecState
 import com.zirakusa.grabadora.ui.theme.RecColors
 
-/** Playing one recording: waveform with its flags, seek bar, −10 s / play / +10 s and the speed. */
+/** Playing one recording: waveform with its flags, its transcript (Arka), seek bar, −10 s / play / +10 s and the speed. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun PlayerScreen(state: RecState, actions: AppActions) {
     val r = state.current ?: return
@@ -46,7 +47,7 @@ import com.zirakusa.grabadora.ui.theme.RecColors
         PageHeader(r.name) { actions.closed(); state.closePlayer() }
         Text(dateText(r.date, state.zone, l) + " · " + Clock.size(r.size, l), Modifier.padding(start = 8.dp), color = RecColors.Muted, fontSize = 14.sp)
         FileWave(state.wave, state.position.toFloat() / length, r.markers.map { it.toFloat() / length },
-            Modifier.fillMaxWidth().height(200.dp).padding(top = 24.dp)) { seek((it * length).toLong()) }
+            Modifier.fillMaxWidth().height(if (state.transcript(r.id).status == TranscriptStatus.DONE) 96.dp else 160.dp).padding(top = 12.dp)) { seek((it * length).toLong()) }
         if (r.markers.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             r.markers.forEachIndexed { i, at ->
                 AssistChip({ seek(at) }, { Text(stringResource(R.string.marker_n, i + 1, Clock.position(at))) },
@@ -54,7 +55,7 @@ import com.zirakusa.grabadora.ui.theme.RecColors
                     colors = AssistChipDefaults.assistChipColors(containerColor = RecColors.Card))
             }
         }
-        Column(Modifier.weight(1f)) {}
+        TranscriptCard(r, state, actions, Modifier.weight(1f))
         Slider(state.position.toFloat().coerceIn(0f, length.toFloat()), { seek(it.toLong()) }, valueRange = 0f..length.toFloat(),
             colors = SliderDefaults.colors(thumbColor = RecColors.Accent, activeTrackColor = RecColors.Accent, inactiveTrackColor = RecColors.Chip))
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {

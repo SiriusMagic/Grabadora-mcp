@@ -16,9 +16,16 @@
     <!-- The family summary (Grabadora's card in Inicio): only apps signed with the same key may read it. -->
     <permission android:name="com.zirakusa.family.permission.SUMMARY" android:protectionLevel="signature"
         android:label="@string/summary_permission" />
+    <!-- Arka writes recordings down and answers in TranscriptsProvider; Notas takes «Enviar a Notas». Same key only. -->
+    <permission android:name="com.zirakusa.family.permission.ACT" android:protectionLevel="signature"
+        android:label="@string/act_permission" />
+    <uses-permission android:name="com.zirakusa.family.permission.ACT" />
     <queries>
-        <!-- «Ir al Hub» opens Gateway Hub. -->
+        <!-- «Ir al Hub» opens Gateway Hub; «Transcribir con Arka» binds to it (or to Arka Prueba). -->
         <package android:name="com.zirakusa.gatewayhub" />
+        <package android:name="com.zirakusa.gatewayhub.prueba" />
+        <package android:name="com.zirakusa.notas" />
+        <provider android:authorities="com.zirakusa.notas.inbox" />
     </queries>
 
     <application
@@ -87,6 +94,8 @@
         </provider>
         <provider android:name=".SummaryProvider" android:authorities="${applicationId}.summary"
             android:exported="true" android:permission="com.zirakusa.family.permission.SUMMARY" />
+        <provider android:name=".TranscriptsProvider" android:authorities="${applicationId}.transcripts"
+            android:exported="true" android:permission="com.zirakusa.family.permission.ACT" />
         <provider android:name=".mcp.HubLinkProvider" android:authorities="${applicationId}.hublink"
             android:exported="true" android:permission="com.zirakusa.gatewayhub.permission.LINK" />
     </application>
