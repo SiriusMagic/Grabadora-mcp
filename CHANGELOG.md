@@ -1,3 +1,9 @@
+# Grabadora 0.7.1: por qué no se pudo transcribir
+
+- Cuando Arka no puede escribir una grabación, Grabadora ahora dice **en qué paso falló** y qué hacer: no pudo abrir el
+  modelo de voz, no tuvo permiso para leer el audio, no pudo leerlo, formato desconocido, Whisper falló o Arka rechazó la
+  petición. Antes solo decía «No se pudo transcribir esta grabación». Necesita Arka 0.10.2.
+
 # Grabadora 0.7.0: conexión IPC con Gateway Hub
 
 - **Sin Modo MCP, relay ni tokens:** las herramientas de Grabadora solo llegan a **Arka (Gateway Hub)** por IPC nativo de

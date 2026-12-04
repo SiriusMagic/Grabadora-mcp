@@ -13,6 +13,7 @@ import com.zirakusa.grabadora.data.Search
 import com.zirakusa.grabadora.data.Selection
 import com.zirakusa.grabadora.data.Settings
 import com.zirakusa.grabadora.data.TranscriptInfo
+import com.zirakusa.grabadora.data.TranscriptReason
 import com.zirakusa.grabadora.data.TranscriptStatus
 import com.zirakusa.grabadora.data.TranscriptStore
 import com.zirakusa.grabadora.data.Transcripts
@@ -137,6 +138,13 @@ class DataTest {
         assertEquals(TranscriptStatus.DONE, Transcripts.status(null))
         assertEquals(TranscriptStatus.NO_MODEL, Transcripts.status("NO_MODEL"))
         assertEquals(TranscriptStatus.FAILED, Transcripts.status("ANYTHING"))
+        // Arka says which step failed; the screen keeps it until the next try.
+        assertEquals(TranscriptStatus.FAILED, Transcripts.status("AUDIO_DENIED"))
+        assertEquals(TranscriptReason.AUDIO_DENIED, Transcripts.reason("AUDIO_DENIED"))
+        assertEquals(null, Transcripts.reason("FAILED")); assertEquals(null, Transcripts.reason(null))
+        store.failed(9, TranscriptStatus.FAILED, Transcripts.reason("MODEL_OPEN"))
+        assertEquals(TranscriptReason.MODEL_OPEN, store.get(9).reason); assertTrue(store.get(9).canAsk)
+        store.waiting(9); assertEquals(null, store.get(9).reason)
         val zone = java.time.ZoneId.of("America/Guayaquil")
         val date = java.time.ZonedDateTime.of(2026, 12, 3, 10, 25, 0, 0, zone).toInstant().toEpochMilli()
         val r = Recording(5, "Reunión", "Reunión.m4a", date, 62_000, 1_000)

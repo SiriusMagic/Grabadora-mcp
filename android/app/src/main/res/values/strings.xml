@@ -110,6 +110,12 @@
     <string name="transcript_waiting">Esperando a Arka…</string>
     <string name="transcript_working">Arka está escribiendo… %1$d %%</string>
     <string name="transcript_failed">No se pudo transcribir esta grabación.</string>
+    <string name="transcript_why_model">Arka no pudo abrir el modelo de voz. En Arka › «Dictado sin conexión», elige otra vez el modelo Whisper.</string>
+    <string name="transcript_why_denied">Arka no tuvo permiso para leer esta grabación. Actualiza Grabadora y Arka y reintenta.</string>
+    <string name="transcript_why_unreadable">Arka no pudo leer el audio de esta grabación.</string>
+    <string name="transcript_why_unsupported">Arka no reconoce el formato de este audio.</string>
+    <string name="transcript_why_whisper">Whisper falló con este audio. Prueba con otro modelo en Arka › «Dictado sin conexión».</string>
+    <string name="transcript_why_refused">Arka rechazó la petición: actualiza Arka y Grabadora.</string>
     <string name="transcript_no_model">Arka aún no tiene un modelo de voz: descarga uno en Arka › Ajustes › Reconocimiento de voz.</string>
     <string name="transcript_no_arka">Instala Arka para transcribir tus grabaciones.</string>
     <string name="transcript_empty">(Sin palabras)</string>

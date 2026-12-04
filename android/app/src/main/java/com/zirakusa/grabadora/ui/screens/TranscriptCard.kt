@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zirakusa.grabadora.R
 import com.zirakusa.grabadora.data.Recording
+import com.zirakusa.grabadora.data.TranscriptReason
 import com.zirakusa.grabadora.data.TranscriptStatus
 import com.zirakusa.grabadora.ui.AppActions
 import com.zirakusa.grabadora.ui.RecState
@@ -69,6 +70,16 @@ import com.zirakusa.grabadora.ui.theme.RecColors
                     TranscriptStatus.NO_ARKA -> R.string.transcript_no_arka
                     else -> R.string.transcript_hint
                 }), color = if (t.status == TranscriptStatus.NONE) RecColors.Muted else RecColors.Danger, fontSize = 14.sp)
+                t.reason?.let { why ->
+                    Text(stringResource(when (why) {
+                        TranscriptReason.MODEL_OPEN -> R.string.transcript_why_model
+                        TranscriptReason.AUDIO_DENIED -> R.string.transcript_why_denied
+                        TranscriptReason.AUDIO_UNREADABLE -> R.string.transcript_why_unreadable
+                        TranscriptReason.AUDIO_UNSUPPORTED -> R.string.transcript_why_unsupported
+                        TranscriptReason.WHISPER -> R.string.transcript_why_whisper
+                        TranscriptReason.REFUSED -> R.string.transcript_why_refused
+                    }), color = RecColors.Muted, fontSize = 13.sp)
+                }
                 Button({ actions.transcribe(r) }, colors = ButtonDefaults.buttonColors(containerColor = RecColors.Accent, contentColor = RecColors.OnAccent)) {
                     Icon(Icons.Outlined.Subject, null)
                     Text(stringResource(if (t.status == TranscriptStatus.NONE) R.string.transcript_ask else R.string.transcript_retry), Modifier.padding(start = 8.dp))

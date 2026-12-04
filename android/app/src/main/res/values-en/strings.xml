@@ -106,6 +106,12 @@
     <string name="transcript_waiting">Waiting for Arka…</string>
     <string name="transcript_working">Arka is writing… %1$d %%</string>
     <string name="transcript_failed">This recording could not be transcribed.</string>
+    <string name="transcript_why_model">Arka could not open the voice model. In Arka › «Dictado sin conexión», choose the Whisper model again.</string>
+    <string name="transcript_why_denied">Arka was not allowed to read this recording. Update Grabadora and Arka and try again.</string>
+    <string name="transcript_why_unreadable">Arka could not read this recording\'s audio.</string>
+    <string name="transcript_why_unsupported">Arka does not recognise this audio format.</string>
+    <string name="transcript_why_whisper">Whisper failed on this audio. Try another model in Arka › «Dictado sin conexión».</string>
+    <string name="transcript_why_refused">Arka refused the request: update Arka and Grabadora.</string>
     <string name="transcript_no_model">Arka has no voice model yet: download one in Arka › Settings › Speech recognition.</string>
     <string name="transcript_no_arka">Install Arka to transcribe your recordings.</string>
     <string name="transcript_empty">(No words)</string>
