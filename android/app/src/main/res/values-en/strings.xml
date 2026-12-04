@@ -112,6 +112,8 @@
     <string name="transcript_why_unsupported">Arka does not recognise this audio format.</string>
     <string name="transcript_why_whisper">Whisper failed on this audio. Try another model in Arka › «Dictado sin conexión».</string>
     <string name="transcript_why_refused">Arka refused the request: update Arka and Grabadora.</string>
+    <string name="transcript_why_stopped">Arka closed while transcribing. Update Arka (0.10.4 or newer) and try again.</string>
+    <string name="transcript_why_silent">Arka stopped answering. Try again; if it happens again, update Arka.</string>
     <string name="transcript_no_model">Arka has no voice model yet: download one in Arka › Settings › Speech recognition.</string>
     <string name="transcript_no_arka">Install Arka to transcribe your recordings.</string>
     <string name="transcript_empty">(No words)</string>

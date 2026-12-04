@@ -74,13 +74,17 @@ object ArkaTranscribe {
                 }
                 runCatching { Messenger(service).send(message) }.onFailure { store.failed(r.id, TranscriptStatus.FAILED); changed(); release(app, r.id) }
             }
-            override fun onServiceDisconnected(name: ComponentName?) = Unit
+            // Arka's process died (it crashed or Android closed it): say so instead of waiting for nothing.
+            override fun onServiceDisconnected(name: ComponentName?) {
+                if (store.gaveUp(r.id, TranscriptReason.ARKA_STOPPED)) changed()
+                release(app, r.id)
+            }
         }
         val ok = runCatching { app.bindService(Intent().setComponent(ComponentName(arka, SERVICE)), connection, Context.BIND_AUTO_CREATE) }
             .getOrDefault(false)
         if (!ok) { store.failed(r.id, TranscriptStatus.NO_ARKA); changed(); return false }
         synchronized(bound) { bound.put(r.id, connection) }?.let { runCatching { app.unbindService(it) } }
-        main.postDelayed({ release(app, r.id) }, WAIT_MS)
+        main.postDelayed({ if (store.gaveUp(r.id, TranscriptReason.NO_ANSWER)) changed(); release(app, r.id) }, WAIT_MS)
         return true
     }
 

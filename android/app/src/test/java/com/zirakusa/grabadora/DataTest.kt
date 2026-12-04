@@ -145,6 +145,15 @@ class DataTest {
         store.failed(9, TranscriptStatus.FAILED, Transcripts.reason("MODEL_OPEN"))
         assertEquals(TranscriptReason.MODEL_OPEN, store.get(9).reason); assertTrue(store.get(9).canAsk)
         store.waiting(9); assertEquals(null, store.get(9).reason)
+        // Arka closed (or went silent) while it was on its way: the card stops waiting and lets the person try again.
+        var clock = 1_000L
+        val timed = TranscriptStore(MapValues()) { clock }
+        timed.waiting(3); assertTrue(timed.gaveUp(3, TranscriptReason.ARKA_STOPPED))
+        assertEquals(TranscriptInfo(TranscriptStatus.FAILED, reason = TranscriptReason.ARKA_STOPPED), timed.get(3)); assertTrue(timed.get(3).canAsk)
+        timed.done(4, "Listo.", null); assertFalse(timed.gaveUp(4, TranscriptReason.ARKA_STOPPED)); assertEquals(TranscriptStatus.DONE, timed.get(4).status)
+        timed.waiting(5); clock += TranscriptStore.SILENT_MS; timed.progress(5, 0.5f); assertTrue(timed.get(5).busy)
+        clock += TranscriptStore.SILENT_MS + 1
+        assertEquals(TranscriptReason.NO_ANSWER, timed.get(5).reason); assertTrue(timed.get(5).canAsk)
         val zone = java.time.ZoneId.of("America/Guayaquil")
         val date = java.time.ZonedDateTime.of(2026, 12, 3, 10, 25, 0, 0, zone).toInstant().toEpochMilli()
         val r = Recording(5, "Reunión", "Reunión.m4a", date, 62_000, 1_000)

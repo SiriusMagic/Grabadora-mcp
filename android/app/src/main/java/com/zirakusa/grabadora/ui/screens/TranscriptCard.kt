@@ -78,6 +78,8 @@ import com.zirakusa.grabadora.ui.theme.RecColors
                         TranscriptReason.AUDIO_UNSUPPORTED -> R.string.transcript_why_unsupported
                         TranscriptReason.WHISPER -> R.string.transcript_why_whisper
                         TranscriptReason.REFUSED -> R.string.transcript_why_refused
+                        TranscriptReason.ARKA_STOPPED -> R.string.transcript_why_stopped
+                        TranscriptReason.NO_ANSWER -> R.string.transcript_why_silent
                     }), color = RecColors.Muted, fontSize = 13.sp)
                 }
                 Button({ actions.transcribe(r) }, colors = ButtonDefaults.buttonColors(containerColor = RecColors.Accent, contentColor = RecColors.OnAccent)) {
