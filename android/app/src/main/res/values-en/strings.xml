@@ -81,9 +81,6 @@
     <string name="accent_blue">Blue</string>
     <string name="accent_green">Green</string>
     <string name="privacy_text">Grabadora has no ads or analytics. The microphone is used only while you record, when you tap the red button; the AI can never record. Recordings are kept only on this phone, in Music › Grabadora, and the settings, marks and waveforms stay out of cloud backups. Only if you turn on MCP Mode can the AI you connect with a token see the names, dates, lengths, sizes and marks of your recordings and, with a read-and-write token, rename them through the relay. The audio leaves only if you turn on «Let the AI listen to recordings» (in MCP Mode), so a model can transcribe it. Only you delete, on the phone.</string>
-    <string name="mcp_online">Connected to the internet</string>
-    <string name="mcp_connecting">Connecting…</string>
-    <string name="mcp_offline">Offline</string>
     <string name="mcp_status_off">Off</string>
     <string name="hub_link_permission">Link with Gateway Hub</string>
     <string name="summary_recording">Recording · %1$s</string>

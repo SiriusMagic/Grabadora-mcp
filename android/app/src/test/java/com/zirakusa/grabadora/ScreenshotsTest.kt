@@ -185,10 +185,10 @@ class ScreenshotsTest {
         compose.onNodeWithText("256 kbps").performClick()
         compose.onNodeWithText("48,0 kHz").performClick()
         assertEquals(256, state.quality.kbps); assertEquals(48_000, state.sampleRate)
-        compose.onNodeWithText("Modo MCP").assertExists()
+        compose.onNodeWithText("Conexión IPC con Gateway Hub").assertExists()
         shot("settings")
         // The family's settings from Stone (module familia).
-        listOf("Dejar que la IA escuche las grabaciones", "Pantalla inmersiva", "Idioma", "Modo MCP", "Opiniones y sugerencias", "Sobre Grabadora").forEach { compose.onNodeWithText(it).performScrollTo().assertExists() }
+        listOf("Dejar que la IA escuche las grabaciones", "Pantalla inmersiva", "Idioma", "Conexión IPC con Gateway Hub", "Opiniones y sugerencias", "Sobre Grabadora").forEach { compose.onNodeWithText(it).performScrollTo().assertExists() }
         compose.onNodeWithText("Temas y personalización").performScrollTo().performClick()
         compose.onNodeWithText("Restablecer personalización").performScrollTo().assertExists()
         compose.onNodeWithContentDescription("Atrás").performScrollTo().performClick()

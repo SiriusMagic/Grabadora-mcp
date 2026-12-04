@@ -77,4 +77,15 @@
     <string name="familia_kw_mcp">mcp ki künstliche intelligenz agent arka hub token verbindung</string>
     <string name="familia_kw_feedback">hilfe feedback vorschläge melden fehler problem schütteln bildschirmfoto</string>
     <string name="familia_kw_about">hilfe über version info bewerten datenschutz bedingungen lizenzen</string>
+    <string name="familia_hub">IPC-Verbindung mit Gateway Hub</string>
+    <string name="familia_hub_intro">%1$s öffnet keine Ports und hat keinen öffentlichen Link: Seine Werkzeuge erreichen Arka (Gateway Hub) nur über Androids natives IPC. Arka entscheidet, was per Sprache, Chat oder über seine externe Brücke genutzt wird.</string>
+    <string name="familia_hub_on">Arka kann die Werkzeuge von %1$s nutzen</string>
+    <string name="familia_hub_off">Niemand außerhalb von %1$s kann seine Werkzeuge nutzen</string>
+    <string name="familia_hub_secure">Signatur geprüft · Authentifizierter IPC-Kanal</string>
+    <string name="familia_hub_secure_hint">Nur Arkas offizielles Paket mit deiner gleichen Signatur. Jede Anfrage ist signiert (HMAC-SHA256 pro Sitzung). 0 offene Ports.</string>
+    <string name="familia_hub_go">Zum Hub</string>
+    <string name="familia_hub_activity">Letzte Aktivität</string>
+    <string name="familia_hub_none">Noch keine Aufrufe von Arka.</string>
+    <string name="familia_hub_denied">Abgelehnt</string>
+    <string name="familia_hub_status_on">Über IPC verbunden</string>
 </resources>

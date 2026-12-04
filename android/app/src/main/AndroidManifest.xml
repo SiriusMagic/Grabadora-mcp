@@ -1,6 +1,4 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Modo MCP through the relay, only when the user turns it on (off by default). Nothing else goes online. -->
-    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Recording: the microphone (asked with an explanation first), in a foreground service with its notification. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

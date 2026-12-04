@@ -59,6 +59,7 @@ import com.zirakusa.familia.findActivity
         FamiliaPage.PRIVACY -> stringResource(R.string.familia_privacy)
         FamiliaPage.TERMS -> stringResource(R.string.familia_terms)
         FamiliaPage.LICENSES -> stringResource(R.string.familia_licenses)
+        FamiliaPage.HUB -> stringResource(R.string.familia_hub)
     }
     Column(Modifier.fillMaxSize().background(c.background).systemBarsPadding().imePadding().verticalScroll(rememberScrollState())
         .padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -76,6 +77,7 @@ import com.zirakusa.familia.findActivity
             FamiliaPage.ABOUT -> AboutPage(onPage)
             FamiliaPage.PRIVACY -> PrivacyPage()
             FamiliaPage.TERMS, FamiliaPage.LICENSES -> LegalPage(if (page == FamiliaPage.TERMS) "terms" else "licenses")
+            FamiliaPage.HUB -> HubPage()
         }
         Spacer(Modifier.height(24.dp))
     }

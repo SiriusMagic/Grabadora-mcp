@@ -1,6 +1,7 @@
 package com.zirakusa.grabadora.ui.screens
 
 import androidx.compose.foundation.background
+import com.zirakusa.familia.hub.HubIpc
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +25,6 @@ import com.zirakusa.grabadora.R
 import com.zirakusa.grabadora.data.Quality
 import com.zirakusa.grabadora.data.Settings
 import com.zirakusa.grabadora.mcp.McpMode
-import com.zirakusa.grabadora.mcp.RelayLink
 import com.zirakusa.grabadora.ui.AppActions
 import com.zirakusa.grabadora.ui.Page
 import com.zirakusa.grabadora.ui.RecState
@@ -76,12 +76,7 @@ import androidx.compose.ui.Alignment
             Item(stringResource(R.string.older), stringResource(if (state.olderAllowed) R.string.older_on else R.string.older_hint),
                 onClick = if (state.olderAllowed) null else actions.older)
         }
-        val status = when {
-            !McpMode.remote -> stringResource(R.string.mcp_status_off)
-            McpMode.state == RelayLink.State.ONLINE -> stringResource(R.string.mcp_online)
-            McpMode.state == RelayLink.State.CONNECTING -> stringResource(R.string.mcp_connecting)
-            else -> stringResource(R.string.mcp_offline)
-        }
+        val status = stringResource(if (HubIpc.enabled) com.zirakusa.familia.R.string.familia_hub_status_on else R.string.mcp_status_off)
         // Grabadora's own privacy switch (FAMILIA.md §3: it lives in the app's Ajustes, never in Arka). The audio leaves only
         // with this on (rec_audio): for a model to transcribe a recording. The person decides here.
         Group {
@@ -94,7 +89,7 @@ import androidx.compose.ui.Alignment
                     colors = SwitchDefaults.colors(checkedTrackColor = RecColors.Accent))
             }
         }
-        FamiliaSettingsRows({ page = it }, FamiliaMcp(McpMode.remote, status, actions.openArka))
+        FamiliaSettingsRows({ page = it }, FamiliaMcp(HubIpc.enabled, status, ipc = true) { page = FamiliaPage.HUB })
     }
 }
 

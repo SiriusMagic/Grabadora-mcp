@@ -13,13 +13,10 @@ import com.zirakusa.grabadora.data.Recording
 import androidx.core.net.toUri
 
 /**
- * The Modo MCP, run by Arka (same developer, through [HubLinkProvider]): «connect» turns the public link on (the relay,
- * with Arka's own token, so the hub decides who may do what) and «disconnect» turns it off. Lucía calls the tools on the
- * phone with [local], without internet. Off by default; nothing to set up in this app.
+ * This app's tools for Arka (Gateway Hub), answered on the phone over Android IPC only (FAMILIA.md §3): no server, port,
+ * relay or stored token. [HubLinkProvider] (module `familia` › hub) checks it is Arka, the switch and the signature.
  */
 object McpMode {
-    var remote by mutableStateOf(false); private set
-    var state by mutableStateOf(RelayLink.State.OFFLINE); private set
     /** «Dejar que la IA escuche las grabaciones» (rec_audio); off until the person turns it on. */
     var aiListen by mutableStateOf(false); private set
     private var settings: com.zirakusa.grabadora.data.Settings? = null
@@ -27,40 +24,25 @@ object McpMode {
     var onChanged: () -> Unit = {}
 
     private var prefs: android.content.SharedPreferences? = null
-    private var link: RelayLink? = null
-    private var device = ""
-    private var relaySecret = ""
-    private var token = Token("")
-    internal var relayUrl: String = BuildConfig.RELAY_URL
+    /** The handler's key, made fresh in memory each start: it never leaves the app (Arka is checked by `familia` › hub). */
+    private val token = Token(Token.secret())
 
     fun load(context: Context) {
         if (prefs != null) return
         val app = context.applicationContext
         val p = app.getSharedPreferences("mcp", Context.MODE_PRIVATE)
         prefs = p
-        remote = p.getBoolean("redirect", false)
-        token = Token(SecretBox.open(p.getString("arka", "") ?: "").ifBlank {
-            (Legacy.redirectSecret(SecretBox.open(p.getString("tokens", "") ?: "")) ?: Token.secret())
-                .also { p.edit { putString("arka", SecretBox.seal(it)); remove("tokens"); remove("enabled") } }
-        })
-        device = p.getString("device", null) ?: Token.id().repeat(2).also { p.edit { putString("device", it) } }
-        relaySecret = SecretBox.open(p.getString("relay", "") ?: "").ifBlank {
-            Token.secret().also { p.edit { putString("relay", SecretBox.seal(it)) } }
-        }
+        // The old Modo MCP kept a hub token, the relay key and the device id here: gone with it.
+        p.edit { listOf("arka", "relay", "device", "redirect", "tokens", "enabled").forEach(::remove) }
         settings = com.zirakusa.grabadora.data.Settings(com.zirakusa.grabadora.SharedValues(app)).also { aiListen = it.aiListen }
         data = LiveData(app)
-        apply()
     }
 
     fun allowListening(on: Boolean) { aiListen = on; settings?.aiListen = on }
-    /** Arka's «Activar MCP» for this app: the public link on or off. */
-    fun turnRemote(on: Boolean) { remote = on; prefs?.edit { putBoolean("redirect", on) }; apply() }
-
-    fun hubLink() = "${relayUrl.trimEnd('/')}/d/$device/mcp?token=${token.secret}"
 
     private var data: RecorderData? = null
 
-    /** One JSON-RPC request from Lucía on this phone, through the same handler as the relay. Null before [load]. */
+    /** One JSON-RPC request from Arka (through [HubLinkProvider]). Null before [load]. */
     fun local(body: String): String? {
         val d = data ?: return null
         return kotlinx.coroutines.runBlocking {
@@ -68,13 +50,6 @@ object McpMode {
         }
     }
 
-    private fun apply() {
-        val d = data ?: return
-        if (remote && relayUrl.isNotBlank()) {
-            if (link == null) link = RelayLink(relayUrl, device, relaySecret,
-                McpHandler({ listOf(token) }, d, BuildConfig.VERSION_NAME)) { state = it }.also { it.start() }
-        } else { link?.stop(); link = null; state = RelayLink.State.OFFLINE }
-    }
 }
 
 /** The phone's recordings for the tools, read the same way as the list; a rename shows on the screen at once. */

@@ -12,11 +12,8 @@ android {
         applicationId = "com.zirakusa.grabadora"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6.0"
-        // Modo MCP: the same public relay as Stone, Luma, Calculadora, Notas and Reloj (one device id per app). Empty = no MCP.
-        val relayUrl = (project.findProperty("grabadoraRelayUrl") as String?).orEmpty().trimEnd('/')
-        buildConfigField("String", "RELAY_URL", "\"$relayUrl\"")
+        versionCode = 7
+        versionName = "0.7.0"
     }
     buildFeatures { compose = true; buildConfig = true }
     buildTypes {
@@ -50,8 +47,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     // Same coroutines as the rest of the family (the MCP handler answers with them).
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    // Modo MCP: WebSocket to the relay (same library and version as the rest of the family).
-    implementation("com.squareup.okhttp3:okhttp:5.3.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18")
     testImplementation("androidx.compose.ui:ui-test-junit4")
