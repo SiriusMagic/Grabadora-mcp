@@ -14,6 +14,5 @@ class Token(val secret: String, val access: Access = Access.WRITE, val name: Str
     companion object {
         /** "grb_" + 256 random bits: the prefix tells the hub (and secret scanners) which app it belongs to. */
         fun secret(): String = "grb_" + Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(SecureRandom()::nextBytes))
-        fun id(): String = ByteArray(6).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
     }
 }

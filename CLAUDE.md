@@ -15,10 +15,9 @@
   `rec_transcript`) sigue la misma regla. «Borrar y enviar a Notas» es solo un toque en el teléfono.
 - Permisos: micrófono (con explicación antes), notificaciones (Android 13+) y, solo para «Grabaciones anteriores», leer
   audio (`READ_MEDIA_AUDIO` / `READ_EXTERNAL_STORAGE` ≤ 32). Nunca pidas nada más.
-- Privacidad: las grabaciones se quedan en el teléfono (Música/Grabadora); ajustes, marcas y ondas fuera de copias. Nada
-  sale salvo por el Modo MCP que el usuario active; internet es solo para eso.
+- Privacidad: las grabaciones se quedan en el teléfono (Música/Grabadora); ajustes, marcas y ondas fuera de copias. Nada sale salvo a Arka por IPC firmado (`familia` › hub, `FAMILIA.md` §3) con el interruptor que la persona enciende; sin permiso de internet.
 - Cada herramienta MCP nueva lleva su prueba en `McpTest`: lista de herramientas, llamada correcta, argumentos malos y
-  «no encontrado». Las que cambian algo exigen token de lectura y escritura (`READ_ONLY` si no).
+  «no encontrado». Las que cambian algo exigen acceso de escritura (`READ_ONLY` si no).
 - Prohibido: `eval`, motores de scripts, SQL concatenado (MediaStore siempre con `?`).
 - Firma: la de depuración del entorno, igual que el resto de la familia y Gateway Hub.
 - Cada función nueva llega con **su herramienta MCP y su intención en Arka** (o el motivo de no tenerla), y se anota en el mapa: `laucher-mcp/MCP-MAPA.md` (`FAMILIA.md` §13; `python3 tools/mcp_map.py`).

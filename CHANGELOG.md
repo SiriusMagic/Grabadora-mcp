@@ -1,3 +1,13 @@
+# Grabadora 0.7.0: conexión IPC con Gateway Hub
+
+- **Sin Modo MCP, relay ni tokens:** las herramientas de Grabadora solo llegan a **Arka (Gateway Hub)** por IPC nativo de
+  Android firmado (`FAMILIA.md` §3): solo el paquete oficial de Arka con la misma firma, cada petición firmada con
+  HMAC-SHA256 por sesión y sin puertos ni enlace público.
+- **Ajustes › «Conexión IPC con Gateway Hub»:** un interruptor (apagado de fábrica), «Ir al Hub» y las últimas llamadas
+  (cuándo, qué herramienta, resultado; nunca argumentos ni respuestas). Si Arka deja de llegar a Grabadora, enciéndelo.
+- Se borran del teléfono el token y la clave del relay que guardaba la versión anterior.
+- **Sin permiso de internet:** Grabadora ya no lo necesita.
+
 # Grabadora 0.6.0
 
 - **Nuevo: Transcripción con Arka.** En el reproductor, «Transcribir con Arka»: Grabadora ya sabe a dónde mandar el

@@ -4,7 +4,6 @@ import com.zirakusa.grabadora.data.Audio
 import com.zirakusa.grabadora.data.Names
 import com.zirakusa.grabadora.data.Recording
 import com.zirakusa.grabadora.mcp.Access
-import com.zirakusa.grabadora.mcp.HubLink
 import com.zirakusa.grabadora.mcp.McpHandler
 import com.zirakusa.grabadora.mcp.McpMode
 import com.zirakusa.grabadora.mcp.RecorderData
@@ -158,7 +157,7 @@ class McpTest {
         assertEquals(0, renames)
     }
 
-    @Test fun wrongAndPausedTokensAndHubLink() = runBlocking {
+    @Test fun wrongAndPausedTokensAreRefused() = runBlocking {
         val body = """{"jsonrpc":"2.0","id":1,"method":"tools/list"}"""
         assertEquals(401, handler.handle("POST", "/mcp", mapOf("Authorization" to "Bearer wrong_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"), emptyMap(), body).status)
         assertEquals(401, handler.handle("POST", "/mcp", mapOf("Authorization" to "Bearer grb_wrong"), emptyMap(), body).status)
@@ -166,40 +165,7 @@ class McpTest {
         assertEquals(200, handler.handle("POST", "/mcp", emptyMap(), mapOf("token" to reader.secret), body).status)
         assertEquals(404, handler.handle("POST", "/other", emptyMap(), emptyMap(), body).status)
         assertTrue(Token.secret().startsWith("grb_"))
-        assertEquals("NOT_SAME_DEVELOPER", HubLink.answer(false).getString("error"))
-        assertEquals("REDIRECT_OFF", HubLink.answer(true).getString("error"))
-        assertEquals("NOT_SAME_DEVELOPER", HubLink.connect(false).getString("error"))
-        assertEquals("NOT_SAME_DEVELOPER", HubLink.tool(false, "{}").getString("error"))
-        // Only the same developer (Arka) may connect, disconnect, read the status or run a tool.
-        listOf(HubLink.disconnect(false), HubLink.status(false)).forEach { assertEquals("NOT_SAME_DEVELOPER", it.getString("error")) }
     }
-
-    /** Lucía runs a tool on the phone through the same handler, with or without the public link; Arka turns that on and off. */
-    @Test fun luciaRunsToolsOnThePhone() {
-        val relay = com.zirakusa.grabadora.mcp.McpMode.relayUrl
-        com.zirakusa.grabadora.mcp.McpMode.relayUrl = ""                                             // no relay in tests
-        com.zirakusa.grabadora.mcp.McpMode.load(org.robolectric.RuntimeEnvironment.getApplication())
-        com.zirakusa.grabadora.mcp.McpMode.turnRemote(false)
-        val list = JSONObject(com.zirakusa.grabadora.mcp.McpMode.local("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")!!)
-        assertTrue(list.getJSONObject("result").getJSONArray("tools").length() > 0)
-        val viaProvider = JSONObject(HubLink.tool(true, """{"jsonrpc":"2.0","id":2,"method":"tools/list"}""").getString("response"))
-        assertEquals(2, viaProvider.getInt("id"))
-        assertEquals("BAD_REQUEST", HubLink.tool(true, "").getString("error"))
-        assertEquals("NOT_SAME_DEVELOPER", HubLink.tool(false, "{}").getString("error"))
-        assertTrue(HubLink.status(true).containsKey("remote"))
-        HubLink.connect(true); assertTrue(com.zirakusa.grabadora.mcp.McpMode.remote)                 // Arka › «Activar MCP»
-        assertFalse(HubLink.disconnect(true).getBoolean("remote")); assertFalse(com.zirakusa.grabadora.mcp.McpMode.remote)
-        com.zirakusa.grabadora.mcp.McpMode.relayUrl = relay                                          // as the other tests expect
-    }
-
-    /** The hub's token from before Arka took over is kept, so the hub's link keeps working. */
-    @Test fun theOldHubTokenIsKept() {
-        val old = """[{"id":"a","secret":"${"l".repeat(44)}","kind":"llm"},{"id":"b","secret":"${"h".repeat(44)}","kind":"redirect"}]"""
-        assertEquals("h".repeat(44), com.zirakusa.grabadora.mcp.Legacy.redirectSecret(old))
-        assertEquals(null, com.zirakusa.grabadora.mcp.Legacy.redirectSecret("[]"))
-        assertEquals(null, com.zirakusa.grabadora.mcp.Legacy.redirectSecret(""))
-    }
-
     /** rec_audio: only with the switch on and a read-and-write token; the .m4a in parts with its date, length and weight. */
     @Test fun audioForTranscribing() {
         assertEquals("NOT_ALLOWED", code("rec_audio", JSONObject().put("id", 1)).let { tool("rec_audio", JSONObject().put("id", 1)).getJSONObject("structuredContent").getJSONObject("error").getString("code") })
@@ -225,5 +191,23 @@ class McpTest {
         readable = false
         assertEquals("NOT_FOUND", tool("rec_audio", JSONObject().put("id", 1)).getJSONObject("structuredContent").getJSONObject("error").getString("code"))
         assertEquals(1L, Audio.parts(0)); assertEquals(1L, Audio.parts(Audio.PART.toLong())); assertEquals(2L, Audio.parts(Audio.PART + 1L))
+    }
+
+    /** Arka runs the tools through the signed IPC door (`familia` › hub): only Arka, only with the switch on, no public link. */
+    @Test fun arkaRunsToolsOverIpc() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        com.zirakusa.grabadora.mcp.McpMode.load(app)
+        val list = JSONObject(com.zirakusa.grabadora.mcp.McpMode.local("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")!!)
+        assertTrue(list.getJSONObject("result").getJSONArray("tools").length() > 0)
+        com.zirakusa.familia.hub.HubIpc.load(app)
+        fun ask(method: String, arka: Boolean = true) = com.zirakusa.familia.hub.HubIpc.answer(method,
+            android.os.Bundle().apply { putString("request", """{"jsonrpc":"2.0","id":2,"method":"tools/list"}""") }, arka, "com.zirakusa.gatewayhub", run = { com.zirakusa.grabadora.mcp.McpMode.local(it) })
+        com.zirakusa.familia.hub.HubIpc.enable(false)
+        assertEquals("NOT_SAME_DEVELOPER", ask("tool", arka = false).getString("error"))
+        assertEquals("IPC_OFF", ask("tool").getString("error"))
+        com.zirakusa.familia.hub.HubIpc.enable(true)
+        assertEquals(2, JSONObject(ask("tool").getString("response")!!).getInt("id"))
+        assertEquals("IPC_ONLY", ask("link").getString("error"))
+        com.zirakusa.familia.hub.HubIpc.enable(false)
     }
 }

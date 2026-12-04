@@ -21,7 +21,8 @@ import com.zirakusa.familia.R
 import com.zirakusa.familia.SettingsSearch
 
 /** The pages every app shares, copied from Stone's Ajustes. Privacy, terms and licenses open from «Sobre <App>». */
-enum class FamiliaPage { LOOK, IMMERSIVE, LANGUAGE, FEEDBACK, ABOUT, PRIVACY, TERMS, LICENSES;
+/** [HUB]: «Conexión IPC con Gateway Hub», for the apps that talk to the outside only through Arka. */
+enum class FamiliaPage { LOOK, IMMERSIVE, LANGUAGE, FEEDBACK, ABOUT, PRIVACY, TERMS, LICENSES, HUB;
     /** Where the back arrow goes: legal pages back to «Sobre», the rest out to Ajustes. */
     val parent: FamiliaPage? get() = if (this == PRIVACY || this == TERMS || this == LICENSES) ABOUT else null
 }
@@ -30,7 +31,7 @@ enum class FamiliaPage { LOOK, IMMERSIVE, LANGUAGE, FEEDBACK, ABOUT, PRIVACY, TE
  * «Modo MCP» in Ajustes: [on] and a short [status] («Conectado», «Apagado»…). [open] is Arka for the apps that follow
  * the family contract (`Familia.openArka`), or the app's own page. Null for apps without Modo MCP (Tienda).
  */
-class FamiliaMcp(val on: Boolean, val status: String, val open: () -> Unit)
+class FamiliaMcp(val on: Boolean, val status: String, val ipc: Boolean = false, val open: () -> Unit)
 
 /** One line of the shared part of Ajustes, with the words it is found by. */
 class FamiliaRow(val icon: ImageVector, val title: String, val keywords: String, val value: String? = null, val open: () -> Unit)
@@ -56,7 +57,7 @@ class FamiliaSection(val title: String, val rows: List<FamiliaRow>) {
             FamiliaRow(Icons.Outlined.Language, stringResource(R.string.familia_language), stringResource(R.string.familia_kw_language), language) { onOpen(FamiliaPage.LANGUAGE) },
         )),
         FamiliaSection(stringResource(R.string.familia_section_system), listOfNotNull(mcp?.let {
-            FamiliaRow(Icons.Outlined.Hub, stringResource(R.string.familia_mcp), stringResource(R.string.familia_kw_mcp), it.status, it.open)
+            FamiliaRow(Icons.Outlined.Hub, stringResource(if (it.ipc) R.string.familia_hub else R.string.familia_mcp), stringResource(R.string.familia_kw_mcp), it.status, it.open)
         })),
         FamiliaSection(stringResource(R.string.familia_section_help, app.name), listOf(
             FamiliaRow(Icons.Outlined.ThumbUp, stringResource(R.string.familia_feedback), stringResource(R.string.familia_kw_feedback)) { onOpen(FamiliaPage.FEEDBACK) },
