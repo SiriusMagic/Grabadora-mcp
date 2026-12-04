@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import com.zirakusa.grabadora.data.Recording
+import com.zirakusa.grabadora.data.TranscriptReason
 import com.zirakusa.grabadora.data.TranscriptStatus
 import com.zirakusa.grabadora.data.TranscriptStore
 import com.zirakusa.grabadora.data.Transcripts
@@ -61,7 +62,7 @@ object ArkaTranscribe {
             when (m.arg1) {
                 ACCEPTED -> Unit
                 NO_MODEL -> { store.failed(r.id, TranscriptStatus.NO_MODEL); release(app, r.id) }
-                else -> { store.failed(r.id, TranscriptStatus.FAILED); release(app, r.id) }
+                else -> { store.failed(r.id, TranscriptStatus.FAILED, TranscriptReason.REFUSED); release(app, r.id) }
             }
             changed(); true
         })
@@ -110,7 +111,7 @@ class TranscriptsProvider : ContentProvider() {
                 id ?: return null
                 val status = Transcripts.status(extras.getString("error"))
                 if (status == TranscriptStatus.DONE) store.done(id, extras.getString("text").orEmpty(), extras.getString("srt"))
-                else store.failed(id, status)
+                else store.failed(id, status, Transcripts.reason(extras.getString("error")))
                 ArkaTranscribe.release(context, id)
             }
             "pending_transcripts" -> {

@@ -8,7 +8,10 @@ import java.util.Locale
 /** Where a recording's text is: none yet, asked to Arka, being written, done, or why not. */
 enum class TranscriptStatus { NONE, WAITING, WORKING, DONE, FAILED, NO_MODEL, NO_ARKA }
 
-data class TranscriptInfo(val status: TranscriptStatus, val progress: Float = 0f, val text: String = "") {
+/** Which step failed in Arka (Arka 0.10.2 and newer say it), so the screen can say what to do. */
+enum class TranscriptReason { MODEL_OPEN, AUDIO_DENIED, AUDIO_UNREADABLE, AUDIO_UNSUPPORTED, WHISPER, REFUSED }
+
+data class TranscriptInfo(val status: TranscriptStatus, val progress: Float = 0f, val text: String = "", val reason: TranscriptReason? = null) {
     /** Asking again makes sense (nothing yet, or it went wrong). */
     val canAsk get() = status in setOf(TranscriptStatus.NONE, TranscriptStatus.FAILED, TranscriptStatus.NO_MODEL, TranscriptStatus.NO_ARKA)
     val busy get() = status == TranscriptStatus.WAITING || status == TranscriptStatus.WORKING
@@ -21,12 +24,13 @@ data class TranscriptInfo(val status: TranscriptStatus, val progress: Float = 0f
 class TranscriptStore(private val kv: KeyValues) {
     fun get(id: Long): TranscriptInfo {
         val status = TranscriptStatus.entries.firstOrNull { it.name == kv.get("ts_$id") } ?: return TranscriptInfo(TranscriptStatus.NONE)
-        return TranscriptInfo(status, kv.get("tp_$id")?.toFloatOrNull() ?: 0f, kv.get("tt_$id").orEmpty())
+        return TranscriptInfo(status, kv.get("tp_$id")?.toFloatOrNull() ?: 0f, kv.get("tt_$id").orEmpty(),
+            TranscriptReason.entries.firstOrNull { it.name == kv.get("tr_$id") })
     }
 
     fun srt(id: Long): String? = kv.get("tsrt_$id")
 
-    fun waiting(id: Long) { kv.put("ts_$id", TranscriptStatus.WAITING.name); kv.put("tp_$id", null) }
+    fun waiting(id: Long) { kv.put("ts_$id", TranscriptStatus.WAITING.name); kv.put("tp_$id", null); kv.put("tr_$id", null) }
 
     fun progress(id: Long, progress: Float) {
         if (get(id).status == TranscriptStatus.DONE) return
@@ -38,9 +42,11 @@ class TranscriptStore(private val kv: KeyValues) {
         kv.put("tt_$id", text.take(MAX_CHARS)); kv.put("tsrt_$id", srt?.take(MAX_CHARS * 2))
     }
 
-    fun failed(id: Long, status: TranscriptStatus) { kv.put("ts_$id", status.name); kv.put("tp_$id", null) }
+    fun failed(id: Long, status: TranscriptStatus, reason: TranscriptReason? = null) {
+        kv.put("ts_$id", status.name); kv.put("tp_$id", null); kv.put("tr_$id", reason?.name)
+    }
 
-    fun forget(id: Long) { listOf("ts_", "tp_", "tt_", "tsrt_").forEach { kv.put(it + id, null) } }
+    fun forget(id: Long) { listOf("ts_", "tp_", "tt_", "tsrt_", "tr_").forEach { kv.put(it + id, null) } }
 
     companion object { const val MAX_CHARS = 200_000 }
 }
@@ -53,6 +59,9 @@ object Transcripts {
         "NO_MODEL" -> TranscriptStatus.NO_MODEL
         else -> TranscriptStatus.FAILED
     }
+
+    /** The failed step inside Arka's error code, when it said one. */
+    fun reason(error: String?) = TranscriptReason.entries.firstOrNull { it.name == error }
 
     /** Recordings with no text yet (newest first, at most [max]): what «Rellenado» in Arka may write down. */
     fun pending(recordings: List<Recording>, store: TranscriptStore, max: Int = 20) =
