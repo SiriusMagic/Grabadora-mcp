@@ -48,7 +48,6 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     // Same coroutines as the rest of the family (the MCP handler answers with them).
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // Modo MCP: WebSocket to the relay (same library and version as the rest of the family).
