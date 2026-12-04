@@ -9,7 +9,7 @@ import java.util.Locale
 enum class TranscriptStatus { NONE, WAITING, WORKING, DONE, FAILED, NO_MODEL, NO_ARKA }
 
 /** Which step failed in Arka (Arka 0.10.2 and newer say it), so the screen can say what to do. */
-enum class TranscriptReason { MODEL_OPEN, AUDIO_DENIED, AUDIO_UNREADABLE, AUDIO_UNSUPPORTED, WHISPER, REFUSED }
+enum class TranscriptReason { MODEL_OPEN, AUDIO_DENIED, AUDIO_UNREADABLE, AUDIO_UNSUPPORTED, WHISPER, REFUSED, ARKA_STOPPED, NO_ANSWER }
 
 data class TranscriptInfo(val status: TranscriptStatus, val progress: Float = 0f, val text: String = "", val reason: TranscriptReason? = null) {
     /** Asking again makes sense (nothing yet, or it went wrong). */
@@ -21,34 +21,48 @@ data class TranscriptInfo(val status: TranscriptStatus, val progress: Float = 0f
  * The text Arka wrote for each recording (Whisper, on the phone), kept with the other per-recording data, outside
  * backups. Arka calls back with the progress and the result; nothing else writes here.
  */
-class TranscriptStore(private val kv: KeyValues) {
+class TranscriptStore(private val kv: KeyValues, private val now: () -> Long = System::currentTimeMillis) {
     fun get(id: Long): TranscriptInfo {
         val status = TranscriptStatus.entries.firstOrNull { it.name == kv.get("ts_$id") } ?: return TranscriptInfo(TranscriptStatus.NONE)
+        // Waiting with no word from Arka for [SILENT_MS] (it closed, or Grabadora was closed meanwhile): it failed.
+        val heard = kv.get("tw_$id")?.toLongOrNull()
+        if ((status == TranscriptStatus.WAITING || status == TranscriptStatus.WORKING) && heard != null && now() - heard > SILENT_MS)
+            return TranscriptInfo(TranscriptStatus.FAILED, reason = TranscriptReason.NO_ANSWER)
         return TranscriptInfo(status, kv.get("tp_$id")?.toFloatOrNull() ?: 0f, kv.get("tt_$id").orEmpty(),
             TranscriptReason.entries.firstOrNull { it.name == kv.get("tr_$id") })
     }
 
     fun srt(id: Long): String? = kv.get("tsrt_$id")
 
-    fun waiting(id: Long) { kv.put("ts_$id", TranscriptStatus.WAITING.name); kv.put("tp_$id", null); kv.put("tr_$id", null) }
+    fun waiting(id: Long) { kv.put("ts_$id", TranscriptStatus.WAITING.name); kv.put("tp_$id", null); kv.put("tr_$id", null); kv.put("tw_$id", now().toString()) }
 
     fun progress(id: Long, progress: Float) {
         if (get(id).status == TranscriptStatus.DONE) return
-        kv.put("ts_$id", TranscriptStatus.WORKING.name); kv.put("tp_$id", progress.coerceIn(0f, 1f).toString())
+        kv.put("ts_$id", TranscriptStatus.WORKING.name); kv.put("tp_$id", progress.coerceIn(0f, 1f).toString()); kv.put("tw_$id", now().toString())
     }
 
     fun done(id: Long, text: String, srt: String?) {
         kv.put("ts_$id", TranscriptStatus.DONE.name); kv.put("tp_$id", null)
-        kv.put("tt_$id", text.take(MAX_CHARS)); kv.put("tsrt_$id", srt?.take(MAX_CHARS * 2))
+        kv.put("tt_$id", text.take(MAX_CHARS)); kv.put("tsrt_$id", srt?.take(MAX_CHARS * 2)); kv.put("tw_$id", null)
     }
 
     fun failed(id: Long, status: TranscriptStatus, reason: TranscriptReason? = null) {
-        kv.put("ts_$id", status.name); kv.put("tp_$id", null); kv.put("tr_$id", reason?.name)
+        kv.put("ts_$id", status.name); kv.put("tp_$id", null); kv.put("tr_$id", reason?.name); kv.put("tw_$id", null)
     }
 
-    fun forget(id: Long) { listOf("ts_", "tp_", "tt_", "tsrt_", "tr_").forEach { kv.put(it + id, null) } }
+    /** Arka went away (or never answered) while this one was still on its way; false when it had already finished. */
+    fun gaveUp(id: Long, reason: TranscriptReason): Boolean {
+        if (!get(id).busy) return false
+        failed(id, TranscriptStatus.FAILED, reason); return true
+    }
 
-    companion object { const val MAX_CHARS = 200_000 }
+    fun forget(id: Long) { listOf("ts_", "tp_", "tt_", "tsrt_", "tr_", "tw_").forEach { kv.put(it + id, null) } }
+
+    companion object {
+        const val MAX_CHARS = 200_000
+        /** Arka reports progress every few seconds; this long without a word means it is not coming. */
+        const val SILENT_MS = 20 * 60_000L
+    }
 }
 
 /** Pure rules around transcripts: Arka's answers, what still needs one, and the note sent to Notas. */

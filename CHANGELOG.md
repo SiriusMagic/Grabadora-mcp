@@ -1,3 +1,9 @@
+# Grabadora 0.7.2: ya no se queda «Esperando a Arka…»
+
+- Si Arka se cierra mientras transcribe, la tarjeta lo dice al momento («Arka se cerró mientras transcribía») y deja
+  reintentar, en vez de esperar media hora. Si Arka pasa 20 minutos sin dar señales (también si Grabadora se cerró
+  mientras tanto), la tarjeta pasa a «Arka dejó de responder» con «Reintentar». Arka 0.10.4 corrige el cierre.
+
 # Grabadora 0.7.1: por qué no se pudo transcribir
 
 - Cuando Arka no puede escribir una grabación, Grabadora ahora dice **en qué paso falló** y qué hacer: no pudo abrir el

@@ -116,6 +116,8 @@
     <string name="transcript_why_unsupported">Arka no reconoce el formato de este audio.</string>
     <string name="transcript_why_whisper">Whisper falló con este audio. Prueba con otro modelo en Arka › «Dictado sin conexión».</string>
     <string name="transcript_why_refused">Arka rechazó la petición: actualiza Arka y Grabadora.</string>
+    <string name="transcript_why_stopped">Arka se cerró mientras transcribía. Actualiza Arka (0.10.4 o más nueva) y reintenta.</string>
+    <string name="transcript_why_silent">Arka dejó de responder. Reintenta; si se repite, actualiza Arka.</string>
     <string name="transcript_no_model">Arka aún no tiene un modelo de voz: descarga uno en Arka › Ajustes › Reconocimiento de voz.</string>
     <string name="transcript_no_arka">Instala Arka para transcribir tus grabaciones.</string>
     <string name="transcript_empty">(Sin palabras)</string>
