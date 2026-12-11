@@ -4,7 +4,7 @@ Grabadora de sonido para Android, clara u oscura con acento rojo. Parte de la fa
 Notas, Filem, Nivel, Reloj y las demás: tu IA (Claude, ChatGPT…) puede **ver y renombrar tus grabaciones** por MCP,
 nunca grabar ni escuchar.
 
-## Estado (0.1.0)
+## Estado (0.7.2)
 
 - **Grabar:** botón rojo; onda en vivo con regla y cabezal, reloj, pausa, marcas y ✓. AAC en .m4a en Música/Grabadora,
   también con la pantalla apagada (notificación con Pausar y Detener).
@@ -17,7 +17,7 @@ nunca grabar ni escuchar.
 - Permisos: micrófono, notificaciones y, solo si lo pides, leer audio (grabaciones de antes de reinstalar). Sin anuncios
   ni estadísticas; sin permiso de internet.
 
-APK: [`android/Grabadora-0.7.0.apk`](android/Grabadora-0.7.0.apk) (`com.zirakusa.grabadora`, firmado como el resto de
+APK: [`android/Grabadora-0.7.2.apk`](android/Grabadora-0.7.2.apk) (`com.zirakusa.grabadora`, firmado como el resto de
 la familia y Gateway Hub).
 
 ## Compilar y probar
