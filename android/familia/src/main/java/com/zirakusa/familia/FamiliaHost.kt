@@ -38,7 +38,7 @@ interface FamiliaQuiet
  */
 @Composable fun FamiliaHost(app: FamiliaApp, colors: FamiliaColors, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    remember { Familia.loadOnce(context) }
+    Familia.loadOnce(context) // guarded by its own flag, so it reads the settings only once
     val density = LocalDensity.current
     val scaled = if (app.letterSize) Density(density.density, density.fontScale * Familia.letterSize) else density
     CompositionLocalProvider(LocalFamiliaApp provides app, LocalFamiliaColors provides colors, LocalDensity provides scaled) {
