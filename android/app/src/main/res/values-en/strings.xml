@@ -126,4 +126,8 @@
     <string name="transcript_sent">Sent to Notes</string>
     <string name="transcript_no_notes">Could not send: install Notes.</string>
     <string name="act_permission">Family actions</string>
+    <string name="no_results_hint">Try another word from the name.</string>
+    <string name="load_failed_title">Couldn\'t read the recordings</string>
+    <string name="load_failed_text">Android didn\'t let Grabadora read the Music/Grabadora folder. Tap Try again; if it keeps failing, restart the phone.</string>
+    <string name="play_failed_text">It may have been deleted or moved, or the file may be damaged.</string>
 </resources>

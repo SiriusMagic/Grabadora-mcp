@@ -35,7 +35,10 @@ class Library(private val context: Context) {
     /** Where a new recording is being written: a pending MediaStore entry, or a file. */
     class Output(val uri: Uri?, val file: File?, val descriptor: ParcelFileDescriptor?, val name: String)
 
-    fun list(): List<Recording> = Search.sorted(runCatching { if (modern) store() else folder() }.getOrDefault(emptyList()))
+    fun list(): List<Recording> = load().getOrDefault(emptyList())
+
+    /** The recordings, or why they could not be read (the list screen says so instead of «Sin grabaciones»). */
+    fun load(): Result<List<Recording>> = runCatching { Search.sorted(if (modern) store() else folder()) }
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun collection(): Uri = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.zirakusa.grabadora.R
 import com.zirakusa.grabadora.ui.theme.RecColors
+import com.zirakusa.familia.ui.FamiliaFieldError
 
 /** Round button with one icon (back, search, flag, ✓…). [color] fills it (the chip colour by default). */
 @Composable fun RoundButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, size: Dp = 48.dp, color: Color = RecColors.Chip,
@@ -110,10 +111,15 @@ import com.zirakusa.grabadora.ui.theme.RecColors
     }
 }
 
-/** A dialog with one text field («Renombrar»). */
-@Composable fun TextDialog(title: String, initial: String, max: Int, onCancel: () -> Unit, onDone: (String) -> Unit) {
+/** A dialog with one text field («Renombrar»); [error] says what is wrong with the text, under the field, and holds the action. */
+@Composable fun TextDialog(title: String, initial: String, max: Int, onCancel: () -> Unit, error: (String) -> String? = { null },
+    onDone: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
-    Sheet(title, onCancel, stringResource(R.string.rename), onAction = { onDone(text) }) {
-        OutlinedTextField(text, { text = it.take(max) }, Modifier.fillMaxWidth(), singleLine = true)
+    val problem = error(text)
+    Sheet(title, onCancel, stringResource(R.string.rename), onAction = { if (problem == null) onDone(text) }) {
+        Column {
+            OutlinedTextField(text, { text = it.take(max) }, Modifier.fillMaxWidth(), singleLine = true, isError = problem != null)
+            FamiliaFieldError(problem)
+        }
     }
 }

@@ -35,11 +35,16 @@ import com.zirakusa.grabadora.data.TranscriptStatus
 import com.zirakusa.grabadora.ui.AppActions
 import com.zirakusa.grabadora.ui.RecState
 import com.zirakusa.grabadora.ui.theme.RecColors
+import com.zirakusa.familia.ui.FamiliaErrorState
 
 /** Playing one recording: waveform with its flags, its transcript (Arka), seek bar, −10 s / play / +10 s and the speed. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun PlayerScreen(state: RecState, actions: AppActions) {
     val r = state.current ?: return
+    // The file can't be played (deleted meanwhile, damaged): what happened and a way out, not a player that does nothing.
+    if (state.playFailed) return FamiliaErrorState({ actions.closed(); state.closePlayer() },
+        Modifier.background(RecColors.Background).systemBarsPadding(), title = stringResource(R.string.play_failed),
+        message = stringResource(R.string.play_failed_text), onRetry = { actions.opened(r) })
     val l = locale()
     val length = r.durationMs.coerceAtLeast(1)
     val seek = { ms: Long -> val to = ms.coerceIn(0, r.durationMs); state.position = to; actions.seek(to) }

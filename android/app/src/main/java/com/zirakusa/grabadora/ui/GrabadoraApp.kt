@@ -46,6 +46,10 @@ class AppActions(
     /** «Enviar a Notas»; with true, «Borrar y enviar a Notas» (already confirmed): the note first, then the trash. */
     val toNotes: (Recording, Boolean) -> Unit = { _, _ -> },
     val openArka: () -> Unit = {},
+    /** Reads the list again («Reintentar» when it could not be read)… */
+    val reload: () -> Unit = {},
+    /** …or leaves Grabadora («Volver»). */
+    val leave: () -> Unit = {},
 )
 
 /** The whole app: the list or a page over it, and the recording sheet on top while recording. */
