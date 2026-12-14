@@ -1,4 +1,4 @@
-## Sin publicar
+# Grabadora 0.7.3: estados y errores
 
 - **Silueta de carga:** al abrir Grabadora se ve la forma de la lista mientras lee las grabaciones (antes salía «Sin grabaciones» un instante aunque las hubiera).
 - **Lista que no se puede leer:** «No se pudieron leer las grabaciones» con «Reintentar» y «Volver» (antes, «Sin grabaciones» sin más).
@@ -8,7 +8,7 @@
 - «Sin resultados» al buscar ahora dice qué probar.
 - Sin herramienta MCP ni intención en Arka: son estados de la pantalla.
 
-# Grabadora (sin publicar): Arka contesta al momento
+## Arka contesta al momento
 
 - Al tocar «Transcribir con Arka», la tarjeta pasa enseguida a «Arka está preparando el modelo de voz…» con una barra en
   movimiento, y luego muestra el porcentaje. Antes se quedaba en «Esperando a Arka…» hasta que Arka terminaba el primer
