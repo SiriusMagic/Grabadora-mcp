@@ -109,6 +109,7 @@
     <string name="transcript_hint">Arka la escribe en el teléfono, con Whisper y sin internet.</string>
     <string name="transcript_waiting">Esperando a Arka…</string>
     <string name="transcript_working">Arka está escribiendo… %1$d %%</string>
+    <string name="transcript_starting">Arka está preparando el modelo de voz…</string>
     <string name="transcript_failed">No se pudo transcribir esta grabación.</string>
     <string name="transcript_why_model">Arka no pudo abrir el modelo de voz. En Arka › «Dictado sin conexión», elige otra vez el modelo Whisper.</string>
     <string name="transcript_why_denied">Arka no tuvo permiso para leer esta grabación. Actualiza Grabadora y Arka y reintenta.</string>

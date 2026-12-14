@@ -58,9 +58,15 @@ import com.zirakusa.grabadora.ui.theme.RecColors
                 }
             }
             TranscriptStatus.WAITING, TranscriptStatus.WORKING -> {
-                Text(if (t.status == TranscriptStatus.WAITING) stringResource(R.string.transcript_waiting)
-                    else stringResource(R.string.transcript_working, (t.progress * 100).toInt()), color = RecColors.Muted, fontSize = 15.sp)
-                if (t.status == TranscriptStatus.WORKING) LinearProgressIndicator({ t.progress }, Modifier.fillMaxWidth(), color = RecColors.Accent, trackColor = RecColors.Chip)
+                // Arka answers at once with 0 %: it is loading the voice model and writing the first block (that can
+                // take a while with a big model), so the bar moves on its own until the first real percentage.
+                val starting = t.status == TranscriptStatus.WORKING && t.progress <= 0f
+                Text(when {
+                    t.status == TranscriptStatus.WAITING -> stringResource(R.string.transcript_waiting)
+                    starting -> stringResource(R.string.transcript_starting)
+                    else -> stringResource(R.string.transcript_working, (t.progress * 100).toInt())
+                }, color = RecColors.Muted, fontSize = 15.sp)
+                if (t.status == TranscriptStatus.WORKING && !starting) LinearProgressIndicator({ t.progress }, Modifier.fillMaxWidth(), color = RecColors.Accent, trackColor = RecColors.Chip)
                 else LinearProgressIndicator(Modifier.fillMaxWidth(), color = RecColors.Accent, trackColor = RecColors.Chip)
             }
             else -> {

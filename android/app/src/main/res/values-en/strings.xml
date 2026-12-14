@@ -105,6 +105,7 @@
     <string name="transcript_hint">Arka writes it on the phone, with Whisper and no internet.</string>
     <string name="transcript_waiting">Waiting for Arka…</string>
     <string name="transcript_working">Arka is writing… %1$d %%</string>
+    <string name="transcript_starting">Arka is loading the voice model…</string>
     <string name="transcript_failed">This recording could not be transcribed.</string>
     <string name="transcript_why_model">Arka could not open the voice model. In Arka › «Dictado sin conexión», choose the Whisper model again.</string>
     <string name="transcript_why_denied">Arka was not allowed to read this recording. Update Grabadora and Arka and try again.</string>
