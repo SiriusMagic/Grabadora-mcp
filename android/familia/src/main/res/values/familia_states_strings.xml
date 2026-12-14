@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Familia: «Estados y errores» (ui/States.kt). Same file in every app of the family. -->
+<resources>
+    <string name="familia_state_error_title">Algo salió mal</string>
+    <string name="familia_state_error_message">No se pudo completar. Puedes volver o intentarlo otra vez.</string>
+    <string name="familia_state_retry">Reintentar</string>
+    <string name="familia_state_back">Volver</string>
+    <string name="familia_state_offline">Sin conexión. Lo que necesite internet se hará al volver.</string>
+    <string name="familia_state_loading">Cargando</string>
+</resources>

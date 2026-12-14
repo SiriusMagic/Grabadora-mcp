@@ -24,6 +24,9 @@ enum class Page { LIST, PLAYER, SETTINGS }
 /** The dialogs of selection mode. */
 enum class Dialog { RENAME, DELETE, DETAILS }
 
+/** What went wrong, said on the list above the red button until the next try («Estados y errores»: never only a toast). */
+enum class Notice { RECORD_FAILED, MIC_DENIED }
+
 /**
  * The only owner of what the screens show: the recordings, the search, selection mode and its dialogs, the recording
  * being played and the settings. The live recording is [com.zirakusa.grabadora.Session]. The screens only read and call.
@@ -40,6 +43,13 @@ class RecState(values: KeyValues, val zone: ZoneId = ZoneId.systemDefault()) {
 
     var page by mutableStateOf(Page.LIST)
     var recordings by mutableStateOf(emptyList<Recording>()); private set
+    /** The phone's list has been read once (until then the list shows its silhouette, not «Sin grabaciones»). */
+    var loaded by mutableStateOf(false); private set
+    /** The list could not be read and nothing is shown yet: the screen says so, with Reintentar. */
+    var loadFailed by mutableStateOf(false); private set
+    var notice by mutableStateOf<Notice?>(null)
+    /** The open recording can't be played (deleted meanwhile, damaged): the player says so, with Volver and Reintentar. */
+    var playFailed by mutableStateOf(false)
     var searching by mutableStateOf(false)
     var query by mutableStateOf("")
     val shown get() = Search.filter(recordings, query)
@@ -63,12 +73,15 @@ class RecState(values: KeyValues, val zone: ZoneId = ZoneId.systemDefault()) {
 
     /** The phone's recordings, newest first; selection and the player follow renames and deletions. */
     fun show(list: List<Recording>) {
-        recordings = Search.sorted(list)
+        recordings = Search.sorted(list); loaded = true; loadFailed = false
         selection = selection.keep(recordings)
         current = current?.let { c -> recordings.firstOrNull { it.id == c.id } ?: recordings.firstOrNull { it.uri == c.uri } ?: c }
     }
 
-    fun open(r: Recording) { current = r; wave = null; position = 0; playing = false; page = Page.PLAYER }
+    /** Reading the list failed: with nothing shown yet the screen says so; otherwise the last list stays. */
+    fun showFailed() { if (!loaded) loadFailed = true }
+
+    fun open(r: Recording) { current = r; wave = null; position = 0; playing = false; playFailed = false; page = Page.PLAYER }
     fun closePlayer() { playing = false; askDeleteToNotes = false; page = Page.LIST }
 
     /** A tap: in selection mode it picks or unpicks; otherwise the caller opens the recording (true). */

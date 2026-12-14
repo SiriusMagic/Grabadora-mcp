@@ -163,4 +163,14 @@ class DataTest {
         assertEquals("🎙 Reunión", Transcripts.noteTitle(r))
         assertEquals("Texto.\n\n— Grabadora · 3 dic 2026, 10:25 · 01:02", Transcripts.noteBody(r, " Texto. ", zone))
     }
+
+    /** «Estados y errores» of the list: its silhouette until read, an error only when nothing is shown, and the player. */
+    @Test fun listLoadStates() {
+        val state = com.zirakusa.grabadora.ui.RecState(MapValues())
+        assertFalse(state.loaded); assertFalse(state.loadFailed)                               // the silhouette, not «Sin grabaciones»
+        state.showFailed(); assertTrue(state.loadFailed)                                        // nothing to show: say it, Reintentar
+        state.show(listOf(rec(1, "Clase"))); assertTrue(state.loaded); assertFalse(state.loadFailed)
+        state.showFailed(); assertFalse(state.loadFailed); assertEquals(1, state.recordings.size)  // a later failure keeps the list
+        state.playFailed = true; state.open(state.recordings.first()); assertFalse(state.playFailed)   // each opening tries again
+    }
 }

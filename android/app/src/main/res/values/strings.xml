@@ -131,4 +131,8 @@
     <string name="transcript_sent">Enviada a Notas</string>
     <string name="transcript_no_notes">No se pudo enviar: instala Notas.</string>
     <string name="act_permission">Acciones de la familia</string>
+    <string name="no_results_hint">Prueba con otra palabra del nombre.</string>
+    <string name="load_failed_title">No se pudieron leer las grabaciones</string>
+    <string name="load_failed_text">Android no dejó leer la carpeta Música/Grabadora. Toca Reintentar; si sigue, reinicia el teléfono.</string>
+    <string name="play_failed_text">Puede que se haya borrado o movido, o que el archivo esté dañado.</string>
 </resources>

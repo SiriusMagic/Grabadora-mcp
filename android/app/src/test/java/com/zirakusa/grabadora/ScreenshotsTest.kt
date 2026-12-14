@@ -75,6 +75,9 @@ class ScreenshotsTest {
 
     @Test fun emptyListAndMicrophone() {
         show()
+        compose.onNodeWithContentDescription("Cargando").assertExists()                    // not read yet: its silhouette
+        compose.onNodeWithText("Sin grabaciones").assertDoesNotExist()
+        state.show(emptyList())
         compose.onNodeWithText("Sin grabaciones").assertExists()
         shot("empty")
         compose.onNodeWithContentDescription("Grabar").performClick()
@@ -199,5 +202,23 @@ class ScreenshotsTest {
         state.show(list)
         shot("list-dark")
         assertTrue(renamed.isEmpty() && deleted.isEmpty())
+    }
+
+    /** «Estados y errores»: the list that could not be read, a microphone said no, and a recording that can't be played. */
+    @Test fun errorStates() {
+        var reloaded = 0
+        val failing = AppActions(reload = { reloaded++ })
+        state.showFailed()
+        compose.setContent { RecTheme(state.themeMode, state.accent) { GrabadoraApp(state, failing) } }
+        compose.onNodeWithText("No se pudieron leer las grabaciones").assertExists()
+        shot("load-failed")
+        compose.onNodeWithText("Reintentar").performClick(); assertEquals(1, reloaded)
+        state.show(list); state.notice = com.zirakusa.grabadora.ui.Notice.MIC_DENIED
+        compose.onNodeWithText("Sin el micrófono no se puede grabar. Puedes permitirlo en los ajustes del teléfono.").assertExists()
+        shot("mic-denied")
+        state.open(list[1]); state.playFailed = true
+        compose.onNodeWithText("No se puede reproducir este archivo.").assertExists()
+        shot("play-failed")
+        compose.onNodeWithText("Volver").performClick(); assertEquals(Page.LIST, state.page)
     }
 }

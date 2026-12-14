@@ -87,7 +87,9 @@ import com.zirakusa.grabadora.ui.theme.RecColors
     val close = { state.dialog = null }
     when (state.dialog) {
         Dialog.RENAME -> picked.singleOrNull()?.let { r ->
-            TextDialog(stringResource(R.string.rename), r.name, com.zirakusa.grabadora.data.Names.MAX, close) { name ->
+            val invalid = stringResource(R.string.rename_invalid)
+            TextDialog(stringResource(R.string.rename), r.name, com.zirakusa.grabadora.data.Names.MAX, close,
+                error = { if (com.zirakusa.grabadora.data.Names.clean(it) == null) invalid else null }) { name ->
                 close(); actions.rename(r, name); state.endSelection()
             }
         }

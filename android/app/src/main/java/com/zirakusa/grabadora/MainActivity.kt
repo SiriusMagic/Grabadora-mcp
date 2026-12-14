@@ -27,6 +27,7 @@ import com.zirakusa.grabadora.data.Transcripts
 import com.zirakusa.grabadora.mcp.McpMode
 import com.zirakusa.grabadora.ui.AppActions
 import com.zirakusa.grabadora.ui.GrabadoraApp
+import com.zirakusa.grabadora.ui.Notice
 import com.zirakusa.grabadora.ui.Page
 import com.zirakusa.grabadora.ui.RecState
 import com.zirakusa.grabadora.ui.theme.RecColors
@@ -53,7 +54,7 @@ class MainActivity : ComponentActivity() {
 
     private val mic = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result[Manifest.permission.RECORD_AUDIO] == true) RecorderService.send(this, RecorderService.ACTION_START)
-        else Toast.makeText(this, R.string.mic_denied, Toast.LENGTH_LONG).show()
+        else state.notice = Notice.MIC_DENIED
     }
     private val readAudio = registerForActivityResult(ActivityResultContracts.RequestPermission()) { state.olderAllowed = it; reload() }
     private val consent = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
@@ -74,7 +75,8 @@ class MainActivity : ComponentActivity() {
             mark = { RecorderService.send(this, RecorderService.ACTION_MARK) }, done = { RecorderService.send(this, RecorderService.ACTION_STOP) },
             opened = ::opened, closed = { stopPlaying(); playback.release() }, togglePlay = ::togglePlay, seek = { playback.seek(it) },
             speed = { playback.speed(it) }, share = ::share, rename = ::rename, delete = ::delete, older = { readAudio.launch(READ_AUDIO) },
-            openArka = ::openArka, copy = ::copyText, transcribe = { ArkaTranscribe.request(this, it) }, toNotes = ::toNotes)
+            openArka = ::openArka, copy = ::copyText, transcribe = { ArkaTranscribe.request(this, it) }, toNotes = ::toNotes,
+            reload = ::reload, leave = ::finish)
         setContent {
             RecTheme(state.themeMode, state.accent) {
                 val light = RecColors.isLight
@@ -83,7 +85,7 @@ class MainActivity : ComponentActivity() {
                 }
                 LaunchedEffect(Session.saved) { reload() }
                 LaunchedEffect(ArkaTranscribe.version) { state.transcriptsVersion = ArkaTranscribe.version }
-                LaunchedEffect(Session.failed) { if (Session.failed > 0) Toast.makeText(this@MainActivity, R.string.record_failed, Toast.LENGTH_LONG).show() }
+                LaunchedEffect(Session.failed) { if (Session.failed > 0) state.notice = Notice.RECORD_FAILED }
                 BackHandler(Session.active) { moveTaskToBack(true) }
                 BackHandler(!Session.active && (state.page != Page.LIST || state.selection.on || state.searching), onBack = ::back)
                 GrabadoraApp(state, actions)
@@ -107,13 +109,14 @@ class MainActivity : ComponentActivity() {
         else -> state.page = Page.LIST
     }
 
-    private fun reload() { lifecycleScope.launch { state.show(withContext(Dispatchers.IO) { library.list() }) } }
+    private fun reload() { lifecycleScope.launch { withContext(Dispatchers.IO) { library.load() }.fold(state::show) { state.showFailed() } } }
 
     private fun granted(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
     /** The red button: with the microphone allowed it records at once; otherwise it explains first. */
     private fun record() {
         if (Session.active) return
+        state.notice = null
         if (granted(Manifest.permission.RECORD_AUDIO)) RecorderService.send(this, RecorderService.ACTION_START) else state.askMic = true
     }
 
@@ -122,7 +125,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null).toTypedArray())
 
     private fun opened(r: Recording) {
-        if (!playback.open(r.uri.toUri())) Toast.makeText(this, R.string.play_failed, Toast.LENGTH_LONG).show()
+        state.playFailed = !playback.open(r.uri.toUri())
         lifecycleScope.launch { state.wave = withContext(Dispatchers.IO) { Waves.load(this@MainActivity, r.id, r.uri.toUri()) } }
     }
 

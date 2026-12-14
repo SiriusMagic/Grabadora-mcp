@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="familia_state_error_title">Qualcosa è andato storto</string>
+    <string name="familia_state_error_message">Non è stato possibile completare. Puoi tornare indietro o riprovare.</string>
+    <string name="familia_state_retry">Riprova</string>
+    <string name="familia_state_back">Indietro</string>
+    <string name="familia_state_offline">Nessuna connessione. Ciò che richiede internet avverrà quando tornerà.</string>
+    <string name="familia_state_loading">Caricamento</string>
+</resources>

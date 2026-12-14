@@ -1,3 +1,13 @@
+## Sin publicar
+
+- **Silueta de carga:** al abrir Grabadora se ve la forma de la lista mientras lee las grabaciones (antes salía «Sin grabaciones» un instante aunque las hubiera).
+- **Lista que no se puede leer:** «No se pudieron leer las grabaciones» con «Reintentar» y «Volver» (antes, «Sin grabaciones» sin más).
+- **Grabación que no se puede reproducir:** el reproductor lo dice con «Volver» y «Reintentar» (antes, un aviso que se iba solo y un reproductor que no sonaba).
+- **Micrófono negado o grabación fallida:** el motivo queda en la lista, sobre el botón rojo, hasta el siguiente intento o hasta cerrarlo con ✕ (antes, un aviso que se iba solo).
+- **Renombrar:** «Escribe un nombre con letras o números.» sale bajo el campo en cuanto el nombre no sirve, y Renombrar no hace nada hasta corregirlo (antes, un aviso al final).
+- «Sin resultados» al buscar ahora dice qué probar.
+- Sin herramienta MCP ni intención en Arka: son estados de la pantalla.
+
 # Grabadora (sin publicar): Arka contesta al momento
 
 - Al tocar «Transcribir con Arka», la tarjeta pasa enseguida a «Arka está preparando el modelo de voz…» con una barra en

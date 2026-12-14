@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="familia_state_error_title">Un problème est survenu</string>
+    <string name="familia_state_error_message">Impossible de terminer. Vous pouvez revenir en arrière ou réessayer.</string>
+    <string name="familia_state_retry">Réessayer</string>
+    <string name="familia_state_back">Retour</string>
+    <string name="familia_state_offline">Pas de connexion. Ce qui a besoin d’internet se fera au retour de la connexion.</string>
+    <string name="familia_state_loading">Chargement</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="familia_state_error_title">Etwas ist schiefgelaufen</string>
+    <string name="familia_state_error_message">Das konnte nicht abgeschlossen werden. Du kannst zurückgehen oder es erneut versuchen.</string>
+    <string name="familia_state_retry">Erneut versuchen</string>
+    <string name="familia_state_back">Zurück</string>
+    <string name="familia_state_offline">Keine Verbindung. Was Internet braucht, passiert, sobald du wieder online bist.</string>
+    <string name="familia_state_loading">Wird geladen</string>
+</resources>
