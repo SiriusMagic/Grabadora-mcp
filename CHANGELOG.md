@@ -1,3 +1,10 @@
+# Grabadora (sin publicar): Arka contesta al momento
+
+- Al tocar «Transcribir con Arka», la tarjeta pasa enseguida a «Arka está preparando el modelo de voz…» con una barra en
+  movimiento, y luego muestra el porcentaje. Antes se quedaba en «Esperando a Arka…» hasta que Arka terminaba el primer
+  bloque de 30 s, lo que con un modelo grande tardaba minutos y parecía que no había respuesta. Necesita la próxima Arka
+  (rama `feat/arka-asistente-grabadora`); con una Arka anterior todo sigue igual que antes.
+
 # Grabadora 0.7.2: ya no se queda «Esperando a Arka…»
 
 - Si Arka se cierra mientras transcribe, la tarjeta lo dice al momento («Arka se cerró mientras transcribía») y deja
