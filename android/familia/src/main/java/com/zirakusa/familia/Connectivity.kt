@@ -1,6 +1,7 @@
 package com.zirakusa.familia
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -25,6 +26,8 @@ object Connectivity {
     fun canWatch(context: Context) =
         context.checkSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE) == PackageManager.PERMISSION_GRANTED
 
+    // canWatch checks ACCESS_NETWORK_STATE at run time first: lint cannot see that across functions.
+    @SuppressLint("MissingPermission")
     fun isOnline(context: Context): Boolean {
         if (!canWatch(context)) return true
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return true
@@ -33,7 +36,8 @@ object Connectivity {
     }
 }
 
-/** The connection as Compose state, updated while the screen is shown. */
+/** The connection as Compose state, updated while the screen is shown. Watches only after canWatch (see isOnline). */
+@SuppressLint("MissingPermission")
 @Composable fun rememberOnline(): State<Boolean> {
     val context = LocalContext.current.applicationContext
     val state = remember { mutableStateOf(Connectivity.isOnline(context)) }
