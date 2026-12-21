@@ -6,11 +6,11 @@ import android.media.MediaPlayer
 import android.net.Uri
 
 /** Plays one recording: play/pause, seek and speed (0.5×–2×). [onEnd] when it reaches the end. */
-class Playback(private val context: Context, private val onEnd: () -> Unit) {
+class Playback(private val onEnd: () -> Unit) {
     private var player: MediaPlayer? = null
 
     /** False when the file cannot be played. */
-    fun open(uri: Uri): Boolean {
+    fun open(context: Context, uri: Uri): Boolean {
         release()
         player = runCatching {
             MediaPlayer().apply {
