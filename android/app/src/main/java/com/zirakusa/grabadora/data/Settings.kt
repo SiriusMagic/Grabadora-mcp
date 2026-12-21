@@ -20,6 +20,8 @@ enum class Quality(val key: String, val kbps: Int) {
 
 /** Every setting of Grabadora, typed. Unknown or broken values fall back to the defaults. */
 class Settings(private val kv: KeyValues) {
+    /** «Formato»: .m4a (AAC, default) or .amr (small, for voice). */
+    var format: Format get() = Format.from(kv.get("format")); set(v) = kv.put("format", v.key.takeIf { v != Format.M4A })
     var quality: Quality get() = Quality.from(kv.get("quality")); set(v) = kv.put("quality", v.key)
     /** «Frecuencia de muestreo»: 44.1 or 48 kHz. */
     var sampleRate: Int get() = kv.get("rate")?.toIntOrNull()?.takeIf { it in RATES } ?: RATES.first()
