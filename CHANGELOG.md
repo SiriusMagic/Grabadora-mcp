@@ -1,3 +1,77 @@
+# Grabadora 1.0.0: interrupciones, widget, grabar para otras apps y reproducción en segundo plano
+
+> **No probado en un teléfono real.** Todo lo nuevo de esta versión pasa las pruebas unitarias y de pantalla
+> (Robolectric), pero nadie lo ha usado aún en un teléfono. Sobre todo las interrupciones (llamadas, otra app con el
+> micrófono), el widget, los botones del auricular y el panel sobre la pantalla de bloqueo dependen del teléfono.
+
+## Grabar
+- **Interrupciones:** si entra o se contesta una llamada, u otra app toma el micrófono, u otra app empieza a sonar del
+  todo, la grabación **se guarda y se detiene**. Un sonido corto (una alarma, una indicación del navegador) la **pausa** y
+  sigue sola al terminar («Grabación reanudada»). Al apagar el teléfono o cambiar de usuario, y si se acaba el espacio,
+  se guarda. Siempre se dice: un aviso en la lista (con ✕) y una notificación. No empieza ni se reanuda durante una
+  llamada, ni con menos de unos 200 MB libres. Todo sin permiso de teléfono (modo de audio, foco de audio y
+  micrófono silenciado). Reglas puras en `data/Interruptions.kt`.
+- **Menos de un segundo no se guarda** (y se avisa). **✕ en el panel pregunta** «¿Descartar esta grabación?».
+- **Formato AMR** en Ajustes › Grabación › Formato: AMR de banda ancha (16 kHz, voz), unas 6 veces más pequeño que M4A.
+  M4A (AAC) sigue de fábrica, con su calidad y frecuencia.
+- **Widget 2×1:** un toque empieza a grabar, el widget muestra el reloj, otro toque guarda (no en el primer segundo) y
+  dice «Guardada» dos segundos. Sin micrófono permitido, abre Grabadora para pedirlo.
+- **Acceso directo «Empezar a grabar»** al mantener pulsado el icono: abre Grabadora grabando.
+- **Grabar para otra app:** Grabadora atiende la petición estándar «grabar sonido». Tocas el botón rojo, grabas y, al
+  guardar, el archivo vuelve a esa app (solo ese archivo) y también queda en Música › Grabadora. Respeta el tamaño
+  máximo que pida la app (al llegar, guarda).
+- **Pantalla de bloqueo:** tocar la notificación de grabación con el teléfono bloqueado abre solo el panel de grabación
+  (pausa, marcar, guardar, descartar); «Abrir Grabadora» pide desbloquear. Sin permisos nuevos.
+
+## Reproducir
+- **En segundo plano:** sigue sonando con la pantalla apagada o fuera de la app, con su notificación (Reproducir/Pausar,
+  Detener). **Botones del auricular:** reproducir/pausar, siguiente y anterior grabación.
+- **Pausa al desconectar los auriculares** y cuando otro sonido toma el audio. **No reproduce durante una llamada** (lo dice).
+- Se mantienen la velocidad 0,5×–2×, ±10 s y la transcripción con Arka.
+
+## Pantalla principal
+- Título grande que se encoge al desplazar, con Buscar y Ajustes; **un solo botón flotante** (la cápsula roja «Grabar»)
+  que crece hasta el panel de grabación.
+- **Mini-reproductor en la fila:** un toque abre en la fila la barra, los tiempos, reproducir, compartir y «Abrir
+  reproductor»; un segundo toque abre el reproductor completo.
+- **Deslizar una fila a la izquierda:** Renombrar y Eliminar (también como acciones del lector de pantalla). Eliminar
+  siempre pregunta y va a la papelera del teléfono en Android 11+.
+- **Búsquedas recientes** (hasta 10, solo en el teléfono) con «Borrar historial».
+- **Pestañas de origen:** «Grabaciones» y, si con «Grabaciones anteriores» (leer audio) hay audios en la carpeta estándar
+  «Recordings» del teléfono, «Otras grabadoras». Con una sola, no hay barra de pestañas.
+
+## Otros
+- La política de privacidad de la app ya no habla de relay ni tokens (Grabadora solo habla con Arka por IPC firmado) y
+  las páginas legales compartidas ya no muestran las líneas del Modo MCP con relay ni OkHttp, que Grabadora no tiene.
+- El README decía 0.7.2: ahora dice la versión real.
+- Permisos: los mismos que pide la app (micrófono, notificaciones, leer audio). Se declara además
+  `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, que Android concede al instalar sin preguntar, para reproducir en segundo plano.
+- Firma: **distinta de 0.7.3** (ver «Firma» abajo).
+
+## MCP e intenciones en Arka
+- **Nueva `rec_status`** (solo lectura): si está grabando ahora (estado, nombre, segundos, marcas, pausa por otro
+  sonido), el formato de Ajustes y las últimas interrupciones con su fecha. Nunca empieza ni para nada.
+  Arka: «¿Está grabando Grabadora?», «¿Por qué se cortó mi grabación?», «¿En qué formato graba Grabadora?».
+- `rec_audio` y `rec_rename` entienden `.amr` (`mime_type` `audio/amr`; el nombre conserva su terminación).
+- **Sin herramienta, a propósito:** widget, acceso directo, grabar para otra app y pantalla de bloqueo (la IA nunca
+  graba: solo la persona); descartar y eliminar (la IA nunca borra); reproducción, mini-reproductor y auricular (reproducir
+  en el teléfono no se expone); búsquedas recientes y pestañas (estado de la pantalla; las otras carpetas son de otras
+  apps y Arka no las ve).
+
+## Firma
+Este APK está firmado con la clave de depuración de este entorno (SHA-256 `63:C0:40:4F…:86:CD`), que **no es la de 0.7.3**
+(`34:B8:87:16…:82:D4`); esa clave no estaba disponible. Por eso **hay que desinstalar Grabadora 0.7.3 una vez** antes de
+instalar 1.0.0 (Android no deja actualizar con otra firma).
+- **Las grabaciones sobreviven** en Android 10 o posterior: están en Música/Grabadora del teléfono, no dentro de la app.
+  Tras reinstalar, Android las cuenta como «de antes»: enciende Ajustes › «Grabaciones anteriores» (leer audio) para
+  verlas; renombrarlas o borrarlas pedirá permiso a Android.
+- **Se pierden** los ajustes, las marcas, las ondas guardadas y los textos de Arka (viven dentro de la app). Las ondas se
+  vuelven a calcular al abrir cada grabación.
+- **Android 8–9:** ahí las grabaciones están en la carpeta propia de la app, que Android borra al desinstalar. Cópialas
+  antes (por ejemplo, compartiéndolas) si usas esas versiones.
+- La conexión con Arka y el resumen de Inicio usan permisos de firma: solo funcionan si Arka e Inicio están firmados con
+  la misma clave que este APK.
+
 # Grabadora 0.7.3: estados y errores
 
 - **Silueta de carga:** al abrir Grabadora se ve la forma de la lista mientras lee las grabaciones (antes salía «Sin grabaciones» un instante aunque las hubiera).
