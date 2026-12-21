@@ -44,7 +44,8 @@ class McpHandler(private val tokens: () -> List<Token>, private val data: Record
                 .put("capabilities", JSONObject().put("tools", JSONObject().put("listChanged", false)))
                 .put("serverInfo", JSONObject().put("name", "grabadora").put("title", "Grabadora").put("version", version))
                 .put("instructions", "The phone's sound recorder (Grabadora). rec_list lists the recordings (name, date, length, flags; " +
-                    "optional search), rec_get gives one recording's details and its flags. With a read-and-write token the AI can " +
+                    "optional search), rec_get gives one recording's details and its flags, rec_status says whether it is recording now " +
+                    "and why the last recordings stopped (calls, other apps…). With a read-and-write token the AI can " +
                     "also rename a recording (rec_rename). The AI never records, never hears the audio and cannot delete: deleting " +
                     "is only done by the person on the phone. Errors carry a code (structuredContent.error.code).")
                 .put("_meta", JSONObject().put(TOKEN_META, JSONObject().put("name", token.name).put("kind", "redirect").put("mode", token.access.key)))

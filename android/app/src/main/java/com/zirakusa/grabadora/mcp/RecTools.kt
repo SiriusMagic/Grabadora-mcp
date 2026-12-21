@@ -4,6 +4,8 @@ import com.zirakusa.grabadora.data.Audio
 import com.zirakusa.grabadora.data.Clock
 import com.zirakusa.grabadora.data.Names
 import com.zirakusa.grabadora.data.Recording
+import com.zirakusa.grabadora.data.InterruptionLog
+import com.zirakusa.grabadora.data.RecorderStatus
 import com.zirakusa.grabadora.data.Search
 import com.zirakusa.grabadora.data.TranscriptInfo
 import com.zirakusa.grabadora.data.TranscriptStatus
@@ -30,6 +32,8 @@ interface RecorderData {
     fun transcript(recording: Recording): TranscriptInfo = TranscriptInfo(TranscriptStatus.NONE)
     /** Asks Arka to write [recording] down; the answer comes later (WAITING), or why it can't (NO_ARKA, NO_MODEL). */
     fun transcribe(recording: Recording): TranscriptStatus = TranscriptStatus.NO_ARKA
+    /** The recorder now (recording or not, its clock), the format of Ajustes and the last interruptions. */
+    fun status(): RecorderStatus = RecorderStatus()
 }
 
 /** An expected failure the AI can read (structuredContent.error.code), never a crash. */
@@ -62,14 +66,19 @@ object RecTools {
                 "limit" to prop("integer", "At most this many (1–$LIMIT_MAX, default $LIMIT)."))),
         Tool("rec_get", "One recording's details: file name, folder, size, date, length and its flags (seconds from the start).",
             false, schema(listOf("id"), id)),
-        Tool("rec_rename", "Renames a recording (the file keeps the .m4a ending). If another one has that name, «(2)» is added.",
+        Tool("rec_rename", "Renames a recording (the file keeps its .m4a or .amr ending). If another one has that name, «(2)» is added.",
             true, schema(listOf("id", "name"), id, "name" to prop("string", "The new name, up to ${Names.MAX} characters."))),
-        Tool("rec_audio", "The audio of one recording, so it can be transcribed: its date and time, length and size, and the .m4a " +
-            "(AAC) as base64 in parts (join parts 1…parts in order). Only if the person allowed it in Grabadora › Ajustes; " +
+        Tool("rec_audio", "The audio of one recording, so it can be transcribed: its date and time, length and size, and the file " +
+            "(.m4a AAC or .amr, mime_type says which) as base64 in parts (join parts 1…parts in order). Only if the person allowed it in Grabadora › Ajustes; " +
             "otherwise NOT_ALLOWED.", true, schema(listOf("id"), id, "part" to prop("integer", "Which part, from 1 (default 1)."))),
         Tool("rec_transcript", "The text of one recording, written by Arka on the phone (Whisper): status (NONE, WAITING, " +
             "WORKING with progress 0–1, DONE, FAILED, NO_MODEL, NO_ARKA) and, when DONE, the text (only with «Dejar que la IA " +
             "escuche las grabaciones» on; otherwise text_hidden).", false, schema(listOf("id"), id)),
+        Tool("rec_status", "Whether Grabadora is recording right now (state idle, recording or paused; name, seconds and flags so " +
+            "far), the format of Ajustes (m4a or amr, quality) and the last interruptions with their date (a call, another app " +
+            "taking the microphone, another sound, shutdown, low space, a size limit, under a second): why a recording stopped. " +
+            "Read only: the AI can never start, stop or discard a recording.", false,
+            schema(emptyList(), "interruptions" to prop("integer", "How many of the last interruptions (0–${InterruptionLog.MAX}, default 5)."))),
         Tool("rec_transcribe", "Asks Arka to write one recording down on the phone (no internet). It takes a while: read the " +
             "result later with rec_transcript. NO_ARKA if Arka is not installed.", true, schema(listOf("id"), id)),
     )
@@ -88,6 +97,7 @@ object RecTools {
             "rec_list" -> list(args, data, zone)
             "rec_get" -> JSONObject().put("recording", details(find(args, data), zone))
             "rec_audio" -> audio(args, data, zone)
+            "rec_status" -> status(args, data, zone)
             "rec_transcript" -> find(args, data).let { r -> transcript(r, data.transcript(r), zone, data) }
             "rec_transcribe" -> find(args, data).let { r ->
                 val current = data.transcript(r)
@@ -137,9 +147,9 @@ object RecTools {
         val bytes = data.read(recording, (part - 1) * PART_BYTES, PART_BYTES)?.takeIf { it.isNotEmpty() || recording.size == 0L }
             ?: throw ToolFailure("NOT_FOUND", "The audio of recording ${recording.id} can't be read (it may have been deleted).")
         return JSONObject().put("recording", summary(recording, zone).put("file_name", recording.fileName))
-            .put("mime_type", Audio.MIME).put("part", part).put("parts", parts).put("part_bytes", bytes.size)
+            .put("mime_type", recording.mime).put("part", part).put("parts", parts).put("part_bytes", bytes.size)
             .apply { if (part < parts) put("next_part", part + 1) }
-            .put("how", "Join audio_base64 of parts 1 to $parts in order, decode it and you have the .m4a (AAC) to transcribe.")
+            .put("how", "Join audio_base64 of parts 1 to $parts in order, decode it and you have the ${recording.extension} file to transcribe.")
             .put("audio_base64", java.util.Base64.getEncoder().encodeToString(bytes))
     }
 
@@ -152,6 +162,22 @@ object RecTools {
                 else put("text_hidden", "The person hasn't let the AI listen to recordings (Grabadora › Ajustes › «Dejar que la IA escuche las grabaciones»).")
             }
         }
+
+    private fun status(args: JSONObject, data: RecorderData, zone: ZoneId): JSONObject {
+        val count = if (!args.has("interruptions")) 5L else integer(args.opt("interruptions"))?.takeIf { it in 0..InterruptionLog.MAX.toLong() }
+            ?: throw ToolFailure("BAD_ARGUMENT", "interruptions must be an integer from 0 to ${InterruptionLog.MAX}.")
+        val s = data.status()
+        val now = JSONObject().put("state", s.state)
+        if (s.state != "idle") now.put("name", s.name).put("seconds", Clock.seconds(s.elapsedMs)).put("length", Clock.timer(s.elapsedMs))
+            .put("markers", s.markers).apply { if (s.pausedByOtherSound) put("paused_by", "another_sound") }
+        return JSONObject().put("recorder", now)
+            .put("format", JSONObject().put("type", s.format.key).apply {
+                if (s.format.key == "m4a") put("kbps", s.kbps).put("sample_rate", s.sampleRate) else put("kbps", 23.85).put("sample_rate", 16_000)
+            })
+            .put("last_interruptions", JSONArray(s.interruptions.take(count.toInt()).map {
+                JSONObject().put("what", it.what.key).put("date", date(it.at, zone)).put("saved", it.saved)
+            }))
+    }
 
     private fun integer(value: Any?): Long? = (value as? Number)?.takeIf { it is Int || it is Long }?.toLong()
 

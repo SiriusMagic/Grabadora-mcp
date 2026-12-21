@@ -59,6 +59,17 @@ class LiveData(context: Context) : RecorderData {
     private val settings = com.zirakusa.grabadora.data.Settings(com.zirakusa.grabadora.SharedValues(context.applicationContext))
     private val resolver = context.applicationContext.contentResolver
     override fun recordings() = library.list()
+    private val log = com.zirakusa.grabadora.data.InterruptionLog(com.zirakusa.grabadora.SharedValues(context.applicationContext))
+    override fun status(): com.zirakusa.grabadora.data.RecorderStatus {
+        val s = com.zirakusa.grabadora.Session
+        val state = when (s.status) {
+            com.zirakusa.grabadora.RecStatus.IDLE -> "idle"
+            com.zirakusa.grabadora.RecStatus.RECORDING -> "recording"
+            com.zirakusa.grabadora.RecStatus.PAUSED -> "paused"
+        }
+        return com.zirakusa.grabadora.data.RecorderStatus(state, s.name, s.run.elapsed(android.os.SystemClock.elapsedRealtime()), s.markers.size,
+            s.pausedByFocus, settings.format, settings.quality.kbps, settings.sampleRate, log.all())
+    }
     override fun aiListen() = settings.aiListen
     /** Straight from the recording's file on the phone (MediaStore); a part at a time, never kept anywhere. */
     override fun read(recording: Recording, offset: Long, max: Int): ByteArray? = runCatching {

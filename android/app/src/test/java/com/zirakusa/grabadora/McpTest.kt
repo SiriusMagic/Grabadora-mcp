@@ -37,7 +37,9 @@ class McpTest {
     private var readable = true
     private val texts = mutableMapOf<Long, com.zirakusa.grabadora.data.TranscriptInfo>()
     private var arka: com.zirakusa.grabadora.data.TranscriptStatus = com.zirakusa.grabadora.data.TranscriptStatus.WAITING
+    private var status = com.zirakusa.grabadora.data.RecorderStatus()
     private val data = object : RecorderData {
+        override fun status() = status
         override fun aiListen() = listening
         override fun read(recording: Recording, offset: Long, max: Int): ByteArray? =
             if (!readable) null else ByteArray(minOf(max.toLong(), recording.size - offset).toInt().coerceAtLeast(0)) { ((offset + it) % 251).toByte() }
@@ -45,7 +47,7 @@ class McpTest {
         override fun rename(recording: Recording, name: String): Recording? {
             if (!recording.own) return null
             renames++
-            val r = recording.copy(name = name, fileName = Names.file(name))
+            val r = recording.copy(name = name, fileName = Names.file(name, recording.extension))
             list[list.indexOfFirst { it.id == recording.id }] = r
             return r
         }
@@ -69,8 +71,8 @@ class McpTest {
     private fun names(token: Token) = rpc(token, "tools/list").getJSONArray("tools").let { t -> (0 until t.length()).map { t.getJSONObject(it).getString("name") } }
 
     @Test fun listsTheTools() {
-        assertEquals(listOf("rec_list", "rec_get", "rec_rename", "rec_audio", "rec_transcript", "rec_transcribe"), names(writer))
-        assertEquals(listOf("rec_list", "rec_get", "rec_transcript"), names(reader))
+        assertEquals(listOf("rec_list", "rec_get", "rec_rename", "rec_audio", "rec_transcript", "rec_status", "rec_transcribe"), names(writer))
+        assertEquals(listOf("rec_list", "rec_get", "rec_transcript", "rec_status"), names(reader))
         val init = rpc(writer, "initialize")
         assertEquals("grabadora", init.getJSONObject("serverInfo").getString("name"))
         assertEquals("redirect", init.getJSONObject("_meta").getJSONObject(McpHandler.TOKEN_META).getString("kind"))
@@ -191,6 +193,37 @@ class McpTest {
         readable = false
         assertEquals("NOT_FOUND", tool("rec_audio", JSONObject().put("id", 1)).getJSONObject("structuredContent").getJSONObject("error").getString("code"))
         assertEquals(1L, Audio.parts(0)); assertEquals(1L, Audio.parts(Audio.PART.toLong())); assertEquals(2L, Audio.parts(Audio.PART + 1L))
+    }
+
+    /** rec_status: read only (any token), whether it records now and why the last recordings stopped; never a way to start one. */
+    @Test fun recorderStatus() {
+        val idle = tool("rec_status", JSONObject(), reader).getJSONObject("structuredContent")
+        assertEquals("idle", idle.getJSONObject("recorder").getString("state")); assertFalse(idle.getJSONObject("recorder").has("seconds"))
+        assertEquals("m4a", idle.getJSONObject("format").getString("type")); assertEquals(0, idle.getJSONArray("last_interruptions").length())
+        val call = com.zirakusa.grabadora.data.InterruptionEntry(com.zirakusa.grabadora.data.Interruption.CALL, at(7, 15), saved = true)
+        val short = com.zirakusa.grabadora.data.InterruptionEntry(com.zirakusa.grabadora.data.Interruption.TOO_SHORT, at(7, 0), saved = false)
+        status = com.zirakusa.grabadora.data.RecorderStatus("paused", "20261121_071500", 9_000, 2, pausedByOtherSound = true,
+            format = com.zirakusa.grabadora.data.Format.AMR, interruptions = listOf(call, short))
+        val busy = ok("rec_status")
+        val rec = busy.getJSONObject("recorder")
+        assertEquals("paused", rec.getString("state")); assertEquals(9.0, rec.getDouble("seconds"), 0.0); assertEquals("00:00:09", rec.getString("length"))
+        assertEquals(2, rec.getInt("markers")); assertEquals("another_sound", rec.getString("paused_by"))
+        assertEquals("amr", busy.getJSONObject("format").getString("type"))
+        val last = busy.getJSONArray("last_interruptions").getJSONObject(0)
+        assertEquals("call", last.getString("what")); assertEquals("2026-11-21T07:15", last.getString("date")); assertTrue(last.getBoolean("saved"))
+        assertEquals(1, ok("rec_status", JSONObject().put("interruptions", 1)).getJSONArray("last_interruptions").length())
+        assertFalse(busy.toString().contains("uri") || busy.toString().contains("content://"))
+        // Bad arguments and unknown tools: nothing records.
+        assertEquals("BAD_ARGUMENT", code("rec_status", JSONObject().put("interruptions", 21)))
+        assertEquals("BAD_ARGUMENT", code("rec_status", JSONObject().put("interruptions", "5")))
+        assertEquals("BAD_ARGUMENT", code("rec_status", JSONObject().put("start", true)))
+        assertEquals("UNKNOWN_TOOL", code("rec_start", JSONObject()))
+        assertEquals("UNKNOWN_TOOL", code("rec_stop", JSONObject()))
+        // An .amr recording keeps its ending and its type.
+        list += Recording(4, "Voz", "Voz.amr", at(8, 0), 4_000, 10_000)
+        listening = true
+        assertEquals("audio/amr", ok("rec_audio", JSONObject().put("id", 4)).getString("mime_type"))
+        assertEquals("Voz 2.amr", ok("rec_rename", JSONObject().put("id", 4).put("name", "Voz 2")).getJSONObject("recording").getString("file_name"))
     }
 
     /** Arka runs the tools through the signed IPC door (`familia` › hub): only Arka, only with the switch on, no public link. */
