@@ -21,7 +21,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Signed like the rest of the family and Gateway Hub (the hub recognises the same developer).
+            // Signed with this environment's debug key (SHA-256 63:C0:40:4F…:86:CD). The IPC with Arka and the Inicio summary use
+            // signature permissions: they only work with apps signed with this same key. 0.7.3 used another key (34:B8:87…).
             signingConfig = signingConfigs.getByName("debug")
         }
     }

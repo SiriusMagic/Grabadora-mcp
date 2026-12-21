@@ -9,8 +9,8 @@
   ajustes) en `data/`, sin Android y con pruebas. Las pantallas solo pintan y avisan. Todo lo de MediaStore vive en
   `Library`, la grabación en `RecorderService` y la reproducción en `Playback`.
 - La IA **nunca** graba: no existe ni existirá una herramienta MCP para empezar a grabar. Solo la persona graba, tocando el botón rojo. Tampoco hay `rec_delete`: borrar solo se hace en el teléfono (Android 11+
-  lo manda a su papelera). Por MCP salen nombres, fechas, duraciones, pesos y marcas; nunca rutas (`uri`). El audio sale
-  solo por `rec_audio` (token de lectura y escritura, por partes) y solo con «Dejar que la IA escuche las grabaciones»
+  lo manda a su papelera). Por MCP salen nombres, fechas, duraciones, pesos y marcas; nunca rutas, carpetas ni `uri`. El audio sale
+  solo por `rec_audio` (por partes) o hacia Arka con `rec_transcribe`, y solo con «Dejar que la IA escuche las grabaciones»
   encendido en el teléfono (apagado de fábrica), para que un modelo lo transcriba. Su texto (Arka lo escribe en el teléfono,
   `rec_transcript`) sigue la misma regla. «Borrar y enviar a Notas» es solo un toque en el teléfono.
 - Permisos: micrófono (con explicación antes), notificaciones (Android 13+) y, solo para «Grabaciones anteriores», leer
@@ -19,5 +19,6 @@
 - Cada herramienta MCP nueva lleva su prueba en `McpTest`: lista de herramientas, llamada correcta, argumentos malos y
   «no encontrado». Las que cambian algo exigen acceso de escritura (`READ_ONLY` si no).
 - Prohibido: `eval`, motores de scripts, SQL concatenado (MediaStore siempre con `?`).
-- Firma: la de depuración del entorno, igual que el resto de la familia.
+- Firma: la de depuración del entorno (SHA-256 `63:C0:40:4F…:86:CD`); desde 1.0.0 no es la de 0.7.3 (`34:B8:87…`). El IPC con Arka y
+  el resumen de Inicio solo funcionan con apps firmadas con esta misma clave.
 - Cada función nueva llega con **su herramienta MCP y su intención en Arka** (o el motivo de no tenerla), y se anota en el mapa: `laucher-mcp/MCP-MAPA.md` (`FAMILIA.md` §13; `python3 tools/mcp_map.py`).

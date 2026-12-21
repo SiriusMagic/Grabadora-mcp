@@ -35,11 +35,31 @@ Lo que falta o no se hará, con el motivo. Lo hecho está en `CHANGELOG.md`.
 - **Pestaña de audios de apps de mensajería.** No hay carpeta estándar fiable: no se hará sin una.
 - **Recortar, dividir, unir, saltar silencios, repetir, favoritos, etiquetas, carpetas, orden elegible.** La app de
   referencia tampoco los tiene; serían diseño propio.
-- **Alarma del reloj = guardar y parar.** No hay una señal estándar de «suena una alarma»: Grabadora la trata como
-  cualquier sonido que toma el audio un momento (pausa y sigue sola al terminar).
+- **Que una alarma del reloj guarde y pare (no se hace así).** No hay una señal estándar de «suena una alarma»: Grabadora
+  la trata como cualquier sonido que toma el audio un momento (pausa y sigue sola al terminar).
+- **Grabación estéreo.** Hoy siempre graba en mono (voz). El estéreo pide un ajuste más, la onda por canal y probar qué
+  teléfonos tienen dos micrófonos de verdad; sin probar en teléfonos reales no se ofrece.
+- **Modo infantil** (pantalla simplificada, sin borrar). Es diseño propio: pide decidir qué se oculta y cómo se sale sin
+  que el niño lo haga. Hoy no existe.
+- **Grabación programada / con temporizador.** No se hará como servicio que otras apps puedan disparar: abriría el
+  micrófono sin un toque de la persona. Si se hace, será con hora fijada dentro de la app y aviso visible.
+
+## Micrófono Bluetooth
+
+Grabadora graba con la fuente estándar «micrófono» y no activa el micrófono de los auriculares Bluetooth (eso pide
+abrir un canal de llamada, SCO, que baja el audio a calidad de teléfono). Con auriculares Bluetooth conectados graba
+con el micrófono del teléfono o con el que Android elija; desconectar los auriculares no detiene la grabación. Grabar
+por el micrófono Bluetooth queda como idea, con su propio interruptor. Sin probar en un teléfono real.
+
+## Para Inicio (módulo `familia`)
+
+- La línea común de privacidad «se borran al desinstalarla» no vale para apps que guardan en carpetas públicas
+  (Grabadora: Música › Grabadora). Grabadora la corrige con su copia en `app/src/main/assets/familia/privacy_*.md`;
+  Inicio debería arreglar `privacy_*.md` en el módulo compartido (y quitar las líneas de tokens y relevo, que ya no se
+  usan) para que la copia sobre.
 
 ## Pendiente de comprobar en un teléfono real
 
 Todo lo nuevo de 1.0.0 está probado con pruebas unitarias y de pantalla (Robolectric), **no en un teléfono real**:
-interrupciones, widget, acceso directo, grabar para otra app, reproducción en segundo plano con auriculares, panel sobre
+interrupciones, widget, acceso directo (panel listo), marcas en el reproductor, grabar para otra app, reproducción en segundo plano con auriculares, panel sobre
 la pantalla de bloqueo, AMR y la pestaña «Otras grabadoras».

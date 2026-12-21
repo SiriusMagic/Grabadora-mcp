@@ -16,7 +16,10 @@
   M4A (AAC) sigue de fábrica, con su calidad y frecuencia.
 - **Widget 2×1:** un toque empieza a grabar, el widget muestra el reloj, otro toque guarda (no en el primer segundo) y
   dice «Guardada» dos segundos. Sin micrófono permitido, abre Grabadora para pedirlo.
-- **Acceso directo «Empezar a grabar»** al mantener pulsado el icono: abre Grabadora grabando.
+- **Acceso directo «Empezar a grabar»** al mantener pulsado el icono: abre el panel listo para grabar, con el botón rojo
+  enfocado; empieza al tocarlo (un toque más). **Ninguna otra app puede encender el micrófono:** la orden «grabar» de la
+  pantalla principal (que cualquier app puede enviar) solo abre ese panel. El widget sí graba al primer toque porque usa
+  una puerta interna, no exportada, que otras apps no pueden abrir.
 - **Grabar para otra app:** Grabadora atiende la petición estándar «grabar sonido». Tocas el botón rojo, grabas y, al
   guardar, el archivo vuelve a esa app (solo ese archivo) y también queda en Música › Grabadora. Respeta el tamaño
   máximo que pida la app (al llegar, guarda).
@@ -27,6 +30,8 @@
 - **En segundo plano:** sigue sonando con la pantalla apagada o fuera de la app, con su notificación (Reproducir/Pausar,
   Detener). **Botones del auricular:** reproducir/pausar, siguiente y anterior grabación.
 - **Pausa al desconectar los auriculares** y cuando otro sonido toma el audio. **No reproduce durante una llamada** (lo dice).
+- **Marcas en el reproductor:** «Añadir marca» pone una donde va sonando (nunca dos en el mismo segundo) y ✕ en cada
+  marca la borra. Se guardan con la grabación.
 - Se mantienen la velocidad 0,5×–2×, ±10 s y la transcripción con Arka.
 
 ## Pantalla principal
@@ -44,16 +49,33 @@
 - La política de privacidad de la app ya no habla de relay ni tokens (Grabadora solo habla con Arka por IPC firmado) y
   las páginas legales compartidas ya no muestran las líneas del Modo MCP con relay ni OkHttp, que Grabadora no tiene.
 - El README decía 0.7.2: ahora dice la versión real.
-- Permisos: los mismos que pide la app (micrófono, notificaciones, leer audio). Se declara además
-  `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, que Android concede al instalar sin preguntar, para reproducir en segundo plano.
+- **Permisos, todos** (los que Android pregunta van en negrita):
+  - **`RECORD_AUDIO`**: el micrófono, solo mientras grabas.
+  - **`POST_NOTIFICATIONS`** (Android 13+): la notificación de grabación y de reproducción, y los avisos de interrupción.
+  - **`READ_MEDIA_AUDIO`** (Android 13+) y **`READ_EXTERNAL_STORAGE`** (solo hasta Android 12, `maxSdkVersion` 32): solo si
+    enciendes «Grabaciones anteriores».
+  - `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` y `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (nuevo en 1.0.0): seguir
+    grabando y reproduciendo con la pantalla apagada; Android los concede al instalar.
+  - El permiso de firma de la familia (`com.zirakusa.familia.permission.ACT`): solo apps con la misma firma (Arka, Inicio).
+  - `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`: lo añade Android solo, para que nadie más reciba los avisos internos.
+  - Ninguno de internet, contactos, teléfono, ubicación ni almacenamiento completo.
+- **Desinstalar no borra las grabaciones** en Android 10 o posterior (están en Música › Grabadora). La página de
+  privacidad de la app lo dice; la línea común de la familia («se borran al desinstalar») se corrige en Grabadora con su
+  propia copia.
 - Firma: **distinta de 0.7.3** (ver «Firma» abajo).
 
 ## MCP e intenciones en Arka
 - **Nueva `rec_status`** (solo lectura): si está grabando ahora (estado, nombre, segundos, marcas, pausa por otro
   sonido), el formato de Ajustes y las últimas interrupciones con su fecha. Nunca empieza ni para nada.
   Arka: «¿Está grabando Grabadora?», «¿Por qué se cortó mi grabación?», «¿En qué formato graba Grabadora?».
+- **`rec_transcribe` necesita el interruptor** «Dejar que la IA escuche las grabaciones», como `rec_audio` (le presta el
+  audio a Arka); apagado responde `NOT_ALLOWED`. «Rellenado» tampoco recibe audios con el interruptor apagado.
+- **`rec_get` y `rec_rename` ya no dicen la carpeta** (`location`): ninguna herramienta da rutas, carpetas ni uris.
+- Por dentro: el código de servidor HTTP, tokens y relevo que quedaba de 0.6 se quitó; las respuestas MCP solo salen por
+  el IPC firmado.
 - `rec_audio` y `rec_rename` entienden `.amr` (`mime_type` `audio/amr`; el nombre conserva su terminación).
-- **Sin herramienta, a propósito:** widget, acceso directo, grabar para otra app y pantalla de bloqueo (la IA nunca
+- **Sin herramienta, a propósito:** añadir y borrar marcas en el reproductor (las pone la persona mientras escucha; la
+  IA las lee en `rec_get`), widget, acceso directo, grabar para otra app y pantalla de bloqueo (la IA nunca
   graba: solo la persona); descartar y eliminar (la IA nunca borra); reproducción, mini-reproductor y auricular (reproducir
   en el teléfono no se expone); búsquedas recientes y pestañas (estado de la pantalla; las otras carpetas son de otras
   apps y Arka no las ve).
