@@ -56,7 +56,11 @@
     enciendes «Grabaciones anteriores».
   - `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` y `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (nuevo en 1.0.0): seguir
     grabando y reproduciendo con la pantalla apagada; Android los concede al instalar.
-  - El permiso de firma de la familia (`com.zirakusa.familia.permission.ACT`): solo apps con la misma firma (Arka, Inicio).
+  - `com.zirakusa.family.permission.ACT` (se declara y se pide): permiso de firma de la familia, solo apps con la misma
+    firma (Arka, Inicio).
+  - Se **declaran** (no se piden) dos permisos de firma que protegen las puertas de Grabadora: `com.zirakusa.gatewayhub.permission.LINK`
+    (la conexión IPC con Arka) y `com.zirakusa.family.permission.SUMMARY` (el resumen para Inicio). Solo los obtienen
+    apps firmadas con la misma clave.
   - `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`: lo añade Android solo, para que nadie más reciba los avisos internos.
   - Ninguno de internet, contactos, teléfono, ubicación ni almacenamiento completo.
 - **Desinstalar no borra las grabaciones** en Android 10 o posterior (están en Música › Grabadora). La página de
@@ -68,6 +72,9 @@
 - **Nueva `rec_status`** (solo lectura): si está grabando ahora (estado, nombre, segundos, marcas, pausa por otro
   sonido), el formato de Ajustes y las últimas interrupciones con su fecha. Nunca empieza ni para nada.
   Arka: «¿Está grabando Grabadora?», «¿Por qué se cortó mi grabación?», «¿En qué formato graba Grabadora?».
+- **La IA solo escucha con el interruptor encendido, o cuando tocas «Transcribir con Arka» en una grabación.** Ese botón
+  es la única excepción: le presta esa grabación a Arka para que la escriba en el teléfono, sin el interruptor, porque lo
+  pides tú con un toque. Aun así, por MCP el texto solo se enseña con el interruptor encendido.
 - **`rec_transcribe` necesita el interruptor** «Dejar que la IA escuche las grabaciones», como `rec_audio` (le presta el
   audio a Arka); apagado responde `NOT_ALLOWED`. «Rellenado» tampoco recibe audios con el interruptor apagado.
 - **`rec_get` y `rec_rename` ya no dicen la carpeta** (`location`): ninguna herramienta da rutas, carpetas ni uris.

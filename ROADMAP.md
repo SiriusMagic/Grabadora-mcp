@@ -37,14 +37,14 @@ Lo que falta o no se hará, con el motivo. Lo hecho está en `CHANGELOG.md`.
   referencia tampoco los tiene; serían diseño propio.
 - **Que una alarma del reloj guarde y pare (no se hace así).** No hay una señal estándar de «suena una alarma»: Grabadora
   la trata como cualquier sonido que toma el audio un momento (pausa y sigue sola al terminar).
-- **Grabación estéreo.** Hoy siempre graba en mono (voz). El estéreo pide un ajuste más, la onda por canal y probar qué
+- **G1/G2 · Grabación estéreo.** Hoy siempre graba en mono (voz). El estéreo pide un ajuste más, la onda por canal y probar qué
   teléfonos tienen dos micrófonos de verdad; sin probar en teléfonos reales no se ofrece.
-- **Modo infantil** (pantalla simplificada, sin borrar). Es diseño propio: pide decidir qué se oculta y cómo se sale sin
+- **G15 · Modo infantil** (pantalla simplificada, sin borrar). Es diseño propio: pide decidir qué se oculta y cómo se sale sin
   que el niño lo haga. Hoy no existe.
-- **Grabación programada / con temporizador.** No se hará como servicio que otras apps puedan disparar: abriría el
+- **W3 · Grabación programada / con temporizador (servicio de grabación con hora).** No se hará como servicio que otras apps puedan disparar: abriría el
   micrófono sin un toque de la persona. Si se hace, será con hora fijada dentro de la app y aviso visible.
 
-## Micrófono Bluetooth
+## G20 · Micrófono Bluetooth
 
 Grabadora graba con la fuente estándar «micrófono» y no activa el micrófono de los auriculares Bluetooth (eso pide
 abrir un canal de llamada, SCO, que baja el audio a calidad de teléfono). Con auriculares Bluetooth conectados graba

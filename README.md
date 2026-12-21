@@ -25,7 +25,8 @@ nunca grabar ni escuchar.
 - **Ajustes:** formato, calidad, frecuencia, grabaciones anteriores, **Conexión IPC con Gateway Hub**, «Dejar que la IA
   escuche las grabaciones», icono, temas, privacidad y versión.
 - **Herramientas para Arka (IPC firmado):** `rec_list`, `rec_get`, `rec_status`, `rec_transcript` y, con escritura,
-  `rec_rename`, y `rec_audio` y `rec_transcribe` (estas dos solo con «Dejar que la IA escuche las grabaciones»). Nunca
+  `rec_rename`, y `rec_audio` y `rec_transcribe` (estas dos solo con «Dejar que la IA escuche las grabaciones»). La IA solo escucha con ese interruptor encendido,
+  o cuando tú tocas «Transcribir con Arka» en una grabación (la única excepción: presta esa grabación a Arka). Nunca
   dicen dónde está un archivo (ni ruta, ni carpeta, ni uri). No hay herramienta para grabar ni para borrar.
 - **Resumen para Inicio** en la pantalla «Hoy».
 - Permisos: micrófono, notificaciones y, solo si lo pides, leer audio (lista completa en el `CHANGELOG.md`). Sin

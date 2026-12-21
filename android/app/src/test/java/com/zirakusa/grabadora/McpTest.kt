@@ -101,6 +101,23 @@ class McpTest {
     }
 
     /** The text Arka writes: asked with a read-and-write token, read with any; never the audio or where the file is. */
+    /**
+     * With «Dejar que la IA escuche» off, no MCP path lends or shows the audio, even if a transcript was written after
+     * the person tapped «Transcribir con Arka» (the only exception, a tap on the phone, not an MCP call).
+     */
+    @Test fun switchOffRefusesEveryListeningPath() {
+        listening = false
+        texts[1] = com.zirakusa.grabadora.data.TranscriptInfo(com.zirakusa.grabadora.data.TranscriptStatus.DONE, 0f, "Hola equipo.")
+        for (access in listOf(writer, reader)) {
+            val t = tool("rec_transcript", JSONObject().put("id", 1), access).getJSONObject("structuredContent")
+            assertFalse(t.has("text")); assertFalse(t.toString().contains("Hola equipo."))
+        }
+        assertEquals("NOT_ALLOWED", code("rec_audio", JSONObject().put("id", 1)))
+        assertEquals("NOT_ALLOWED", code("rec_transcribe", JSONObject().put("id", 2)))
+        assertEquals("NOT_ALLOWED", code("rec_transcribe", JSONObject().put("id", 1)))
+        assertFalse(texts.containsKey(2))                                                   // Arka was never asked
+    }
+
     @Test fun transcripts() {
         val none = ok("rec_transcript", JSONObject().put("id", 1))
         assertEquals("NONE", none.getString("status")); assertFalse(none.has("text"))

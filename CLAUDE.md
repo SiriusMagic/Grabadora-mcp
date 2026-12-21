@@ -10,9 +10,11 @@
   `Library`, la grabación en `RecorderService` y la reproducción en `Playback`.
 - La IA **nunca** graba: no existe ni existirá una herramienta MCP para empezar a grabar. Solo la persona graba, tocando el botón rojo. Tampoco hay `rec_delete`: borrar solo se hace en el teléfono (Android 11+
   lo manda a su papelera). Por MCP salen nombres, fechas, duraciones, pesos y marcas; nunca rutas, carpetas ni `uri`. El audio sale
-  solo por `rec_audio` (por partes) o hacia Arka con `rec_transcribe`, y solo con «Dejar que la IA escuche las grabaciones»
+  solo por `rec_audio` (por partes) o hacia Arka con `rec_transcribe`/«Rellenado», y solo con «Dejar que la IA escuche las grabaciones»
   encendido en el teléfono (apagado de fábrica), para que un modelo lo transcriba. Su texto (Arka lo escribe en el teléfono,
   `rec_transcript`) sigue la misma regla. «Borrar y enviar a Notas» es solo un toque en el teléfono.
+  **Única excepción:** el botón «Transcribir con Arka» de una grabación le presta ese audio a Arka sin el interruptor,
+  porque es un toque de la persona. La IA solo escucha con el interruptor encendido o con ese toque; no cambiarlo.
 - Permisos: micrófono (con explicación antes), notificaciones (Android 13+) y, solo para «Grabaciones anteriores», leer
   audio (`READ_MEDIA_AUDIO` / `READ_EXTERNAL_STORAGE` ≤ 32). Nunca pidas nada más.
 - Privacidad: las grabaciones se quedan en el teléfono (Música/Grabadora); ajustes, marcas y ondas fuera de copias. Nada sale salvo a Arka por IPC firmado (`familia` › hub, `FAMILIA.md` §3) con el interruptor que la persona enciende; sin permiso de internet.
