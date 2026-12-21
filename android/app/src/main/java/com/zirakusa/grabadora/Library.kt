@@ -14,7 +14,9 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import com.zirakusa.grabadora.data.Format
 import com.zirakusa.grabadora.data.KeyValues
+import com.zirakusa.grabadora.data.Source
 import com.zirakusa.grabadora.data.MetaStore
 import com.zirakusa.grabadora.data.Names
 import com.zirakusa.grabadora.data.Recording
@@ -35,10 +37,21 @@ class Library(private val context: Context) {
     /** Where a new recording is being written: a pending MediaStore entry, or a file. */
     class Output(val uri: Uri?, val file: File?, val descriptor: ParcelFileDescriptor?, val name: String)
 
-    fun list(): List<Recording> = load().getOrDefault(emptyList())
+    /** Grabadora's own recordings (what the tools, the summary and new names see). */
+    fun list(): List<Recording> = load().getOrDefault(emptyList()).filter { it.source == Source.OWN }
 
-    /** The recordings, or why they could not be read (the list screen says so instead of «Sin grabaciones»). */
+    /**
+     * The recordings, or why they could not be read (the list screen says so instead of «Sin grabaciones»). With «leer
+     * audio» allowed, also the phone's «Recordings» folder (other recorders, the dialer's calls): the «Otras» tab.
+     */
     fun load(): Result<List<Recording>> = runCatching { Search.sorted(if (modern) store() else folder()) }
+
+    /** Free space where recordings are written, in bytes (-1 when unknown). */
+    fun freeBytes(): Long = runCatching {
+        val storage = context.getSystemService(android.os.storage.StorageManager::class.java)
+        val dir = context.getExternalFilesDir(null) ?: context.filesDir
+        storage.getAllocatableBytes(storage.getUuidForPath(dir))   // counts the cache Android may clear for us
+    }.getOrDefault(-1L)
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun collection(): Uri = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
@@ -46,15 +59,19 @@ class Library(private val context: Context) {
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun store(): List<Recording> {
         val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.DATE_ADDED,
-            MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.OWNER_PACKAGE_NAME)
+            MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.OWNER_PACKAGE_NAME,
+            MediaStore.Audio.Media.RELATIVE_PATH)
         val list = ArrayList<Recording>()
-        resolver.query(collection(), projection, "${MediaStore.Audio.Media.RELATIVE_PATH} = ?", arrayOf(Names.FOLDER + "/"), null)?.use { c ->
+        val where = "${MediaStore.Audio.Media.RELATIVE_PATH} = ? OR ${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ?"
+        resolver.query(collection(), projection, where, arrayOf(Names.FOLDER + "/", OTHER_FOLDER + "/%"), null)?.use { c ->
             while (c.moveToNext()) {
                 val id = c.getLong(0)
                 val file = c.getString(1) ?: continue
+                val path = c.getString(6).orEmpty().trimEnd('/')
+                val source = if (path == Names.FOLDER) Source.OWN else Source.OTHER
                 val duration = c.getLong(3).takeIf { it > 0 } ?: meta.duration(id)
-                list += Recording(id, Names.of(file), file, c.getLong(2) * 1000, duration, c.getLong(4), Names.FOLDER, meta.markers(id),
-                    ContentUris.withAppendedId(collection(), id).toString(), own = c.getString(5) == context.packageName)
+                list += Recording(id, Names.of(file), file, c.getLong(2) * 1000, duration, c.getLong(4), path.ifEmpty { Names.FOLDER }, meta.markers(id),
+                    ContentUris.withAppendedId(collection(), id).toString(), own = c.getString(5) == context.packageName, source = source)
             }
         }
         return list
@@ -65,7 +82,7 @@ class Library(private val context: Context) {
     private fun idOf(file: File) = CRC32().apply { update(file.name.toByteArray()) }.value
     private fun place() = "Android/data/${context.packageName}/files/${Names.FOLDER}"
 
-    private fun folder(): List<Recording> = dir().listFiles { f -> f.isFile && f.name.endsWith(Names.EXTENSION, true) }.orEmpty().map { f ->
+    private fun folder(): List<Recording> = dir().listFiles { f -> f.isFile && Names.EXTENSIONS.any { f.name.endsWith(it, true) } }.orEmpty().map { f ->
         val id = idOf(f)
         Recording(id, Names.of(f.name), f.name, f.lastModified(), meta.duration(id).takeIf { it > 0 } ?: probe(f), f.length(), place(),
             meta.markers(id), Uri.fromFile(f).toString())
@@ -75,12 +92,12 @@ class Library(private val context: Context) {
         MediaMetadataRetriever().run { try { setDataSource(f.path); extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() } finally { release() } }
     }.getOrNull() ?: 0L
 
-    /** A new recording called [name] (or «name (2)»…). */
-    fun create(name: String): Output {
+    /** A new recording called [name] (or «name (2)»…), in [format]. */
+    fun create(name: String, format: Format = Format.M4A): Output {
         val unique = Names.unique(name, list().map { it.name })
-        if (!modern) return Output(null, File(dir(), Names.file(unique)), null, unique)
+        if (!modern) return Output(null, File(dir(), Names.file(unique, format.extension)), null, unique)
         val values = ContentValues().apply {
-            put(MediaStore.Audio.Media.DISPLAY_NAME, Names.file(unique)); put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4")
+            put(MediaStore.Audio.Media.DISPLAY_NAME, Names.file(unique, format.extension)); put(MediaStore.Audio.Media.MIME_TYPE, format.mime)
             put(MediaStore.Audio.Media.RELATIVE_PATH, Names.FOLDER + "/"); put(MediaStore.Audio.Media.IS_PENDING, 1)
         }
         val uri = resolver.insert(collection(), values) ?: error("MediaStore gave no entry")
@@ -109,11 +126,11 @@ class Library(private val context: Context) {
     /** Renames to [name] (clean and unique). Throws SecurityException when Android must ask the person first. */
     fun rename(r: Recording, name: String): Recording {
         if (modern) {
-            val values = ContentValues().apply { put(MediaStore.Audio.Media.DISPLAY_NAME, Names.file(name)); put(MediaStore.Audio.Media.TITLE, name) }
+            val values = ContentValues().apply { put(MediaStore.Audio.Media.DISPLAY_NAME, Names.file(name, r.extension)); put(MediaStore.Audio.Media.TITLE, name) }
             check(resolver.update(r.uri.toUri(), values, null, null) > 0)
-            return r.copy(name = name, fileName = Names.file(name))
+            return r.copy(name = name, fileName = Names.file(name, r.extension))
         }
-        val to = File(dir(), Names.file(name))
+        val to = File(dir(), Names.file(name, r.extension))
         check(!to.exists() && File(dir(), r.fileName).renameTo(to))
         val id = idOf(to)
         meta.move(r.id, id); Waves.move(context, r.id, id)
@@ -142,6 +159,9 @@ class Library(private val context: Context) {
     fun shareUri(r: Recording): Uri = if (modern) r.uri.toUri()
         else FileProvider.getUriForFile(context, "${context.packageName}.files", File(dir(), r.fileName))
 }
+
+/** The phone's standard folder for recordings made by other apps (Android 12+ calls it «Recordings»). */
+private const val OTHER_FOLDER = "Recordings"
 
 /** The phone's preferences file «grabadora» (kept out of backups). The service, the tools and the summary read the same. */
 class SharedValues(context: Context) : KeyValues {

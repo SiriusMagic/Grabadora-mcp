@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Playing in the background with its media notification (install-time, nothing is asked). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Only for «Grabaciones anteriores» (the ones made before reinstalling); the app's own recordings need none. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
@@ -54,6 +56,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias android:name=".HomeClaro" android:targetActivity=".MainActivity" android:exported="true"
             android:enabled="false" android:icon="@mipmap/ic_launcher_mic">
@@ -61,6 +64,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias android:name=".HomeDorado" android:targetActivity=".MainActivity" android:exported="true"
             android:enabled="false" android:icon="@mipmap/ic_launcher_cassette">
@@ -68,6 +72,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias android:name=".HomeAzul" android:targetActivity=".MainActivity" android:exported="true"
             android:enabled="false" android:icon="@mipmap/ic_launcher_cute">
@@ -75,6 +80,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias android:name=".HomeVerde" android:targetActivity=".MainActivity" android:exported="true"
             android:enabled="false" android:icon="@mipmap/ic_launcher_pixel">
@@ -82,9 +88,33 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <!-- Records with the screen off. Not exported: only the app's own screen and notification start or stop it. -->
         <service android:name=".RecorderService" android:exported="false" android:foregroundServiceType="microphone" />
+        <!-- Plays in the background (screen off, app closed): the one player, its media session and notification. -->
+        <service android:name=".PlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <!-- The record widget (2×1): Grabar, the clock while recording (a tap saves), «Guardada». -->
+        <receiver android:name=".RecordWidget" android:exported="false" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_record_info" />
+        </receiver>
+        <!-- The widget's tap: invisible, so Android sees the person starting the microphone; it closes at once. -->
+        <activity android:name=".RecordFromWidgetActivity" android:exported="false" android:excludeFromRecents="true"
+            android:noHistory="true" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- The recording notification's tap: only the recording panel over the lock screen; the app when unlocked. -->
+        <activity android:name=".RecordPanelActivity" android:exported="false" android:excludeFromRecents="true"
+            android:taskAffinity="" android:launchMode="singleInstance" android:theme="@android:style/Theme.Material.NoActionBar" />
+        <!-- «Grabar para otra app»: the standard «record sound» request; the person records, the file goes back. -->
+        <activity android:name=".RecordForAppActivity" android:exported="true" android:label="@string/for_app_title"
+            android:theme="@android:style/Theme.Material.NoActionBar" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.provider.MediaStore.RECORD_SOUND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <!-- Android 8–9: sharing a recording from the app's own folder. -->
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files"
             android:exported="false" android:grantUriPermissions="true">
