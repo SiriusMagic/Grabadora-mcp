@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
@@ -128,7 +129,7 @@ class ScreenshotsTest {
         Session.begin("20261121_063640", 0)
         for (t in 0..9_000L step 50) { Session.sample(level((t / 50).toInt()), t); if (t == 2_000L || t == 6_500L) Session.mark(t) }
         compose.onNodeWithText("00:00:09").assertExists()
-        compose.onNodeWithText("Grabando").assertExists()
+        compose.onAllNodesWithText("Grabando", useUnmergedTree = true).assertCountEquals(2)                          // the panel's title and its state
         compose.onNodeWithText("2 marcas").assertExists()
         shot("recording")
         Session.pause(9_000)
@@ -144,7 +145,8 @@ class ScreenshotsTest {
     @Test fun playerTranscript() {
         val store = com.zirakusa.grabadora.data.TranscriptStore(values)
         state.show(list); show()
-        compose.onNodeWithText("Reunión de equipo").performClick()
+        compose.onNodeWithText("Reunión de equipo").performClick()                          // the mini-player…
+        compose.onNodeWithText("Reunión de equipo", useUnmergedTree = true).performClick()  // …and the player (on its name)
         state.wave = FloatArray(1_502_000 / 50) { level(it) }
         compose.onNodeWithText("Transcribir con Arka").performClick()
         assertEquals(listOf(2L), transcribed)
@@ -168,6 +170,8 @@ class ScreenshotsTest {
     @Test fun player() {
         state.show(list); show()
         compose.onNodeWithText("Reunión de equipo").performClick()
+        assertEquals(Page.LIST, state.page)                                                 // first tap: the row's mini-player
+        compose.onNodeWithText("Reunión de equipo", useUnmergedTree = true).performClick()
         assertEquals(Page.PLAYER, state.page)
         state.wave = FloatArray(1_502_000 / 50) { level(it) * (0.4f + 0.6f * (it % 400) / 400f) }
         state.position = 512_000

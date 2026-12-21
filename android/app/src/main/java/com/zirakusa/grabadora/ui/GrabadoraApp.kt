@@ -1,5 +1,11 @@
 package com.zirakusa.grabadora.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +35,8 @@ class AppActions(
     val mark: () -> Unit = {},
     /** ✓: stops and saves. */
     val done: () -> Unit = {},
+    /** ✕ › «Descartar» (already confirmed): stops without keeping anything. */
+    val discard: () -> Unit = {},
     /** A recording was opened in the player (load it and its waveform) or the player was closed. */
     val opened: (Recording) -> Unit = {},
     val closed: () -> Unit = {},
@@ -60,7 +68,9 @@ class AppActions(
             Page.PLAYER -> PlayerScreen(state, actions)
             Page.SETTINGS -> SettingsScreen(state, actions)
         }
-        if (Session.active) RecordSheet(actions)
+        // The record capsule grows into the recording panel.
+        AnimatedVisibility(Session.active, enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom)) { RecordSheet(actions) }
         if (state.askMic) Sheet(stringResource(R.string.mic_title), { state.askMic = false }, stringResource(R.string.mic_continue),
             onAction = { state.askMic = false; actions.allowMic() }) {
             Text(stringResource(R.string.mic_text), color = RecColors.Text, fontSize = 15.sp)

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zirakusa.grabadora.IconCard
 import com.zirakusa.grabadora.R
+import com.zirakusa.grabadora.data.Format
 import com.zirakusa.grabadora.data.Quality
 import com.zirakusa.grabadora.data.Settings
 import com.zirakusa.grabadora.mcp.McpMode
@@ -62,15 +63,21 @@ import androidx.compose.ui.Alignment
         Caption(stringResource(R.string.recording_caption))
         Group {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.quality), fontSize = 18.sp)
-                Segmented(Quality.entries.map { stringResource(R.string.kbps, it.kbps) }, state.quality.ordinal, Modifier.fillMaxWidth()) {
-                    state.changeQuality(Quality.entries[it])
+                Text(stringResource(R.string.format), fontSize = 18.sp)
+                Segmented(listOf(stringResource(R.string.format_m4a), stringResource(R.string.format_amr)), state.format.ordinal, Modifier.fillMaxWidth()) {
+                    state.changeFormat(Format.entries[it])
                 }
-                Text(stringResource(R.string.sample_rate), Modifier.padding(top = 6.dp), fontSize = 18.sp)
-                Segmented(Settings.RATES.map { String.format(l, "%.1f kHz", it / 1000.0) }, Settings.RATES.indexOf(state.sampleRate), Modifier.fillMaxWidth()) {
-                    state.changeSampleRate(Settings.RATES[it])
+                if (state.format == Format.M4A) {
+                    Text(stringResource(R.string.quality), Modifier.padding(top = 6.dp), fontSize = 18.sp)
+                    Segmented(Quality.entries.map { stringResource(R.string.kbps, it.kbps) }, state.quality.ordinal, Modifier.fillMaxWidth()) {
+                        state.changeQuality(Quality.entries[it])
+                    }
+                    Text(stringResource(R.string.sample_rate), Modifier.padding(top = 6.dp), fontSize = 18.sp)
+                    Segmented(Settings.RATES.map { String.format(l, "%.1f kHz", it / 1000.0) }, Settings.RATES.indexOf(state.sampleRate), Modifier.fillMaxWidth()) {
+                        state.changeSampleRate(Settings.RATES[it])
+                    }
                 }
-                Text(stringResource(R.string.quality_hint), color = RecColors.Muted, fontSize = 14.sp)
+                Text(stringResource(if (state.format == Format.AMR) R.string.format_amr_hint else R.string.quality_hint), color = RecColors.Muted, fontSize = 14.sp)
             }
             HorizontalDivider(color = RecColors.Chip)
             Item(stringResource(R.string.older), stringResource(if (state.olderAllowed) R.string.older_on else R.string.older_hint),

@@ -92,9 +92,13 @@ object RecColors {
     MaterialTheme(scheme) { CompositionLocalProvider(LocalContentColor provides c.Text) { FamiliaHost(familiaApp(), familiaColors(), content) } }
 }
 
-/** This app for the family's shared settings (module `familia`, from Stone): name, version, repository and privacy. */
+/**
+ * This app for the family's shared settings (module `familia`, from Stone): name, version, repository and privacy.
+ * `mcp = false`: the legal pages' «[mcp]» lines speak of the relay and OkHttp, which Grabadora no longer has (it talks
+ * to Arka only over signed IPC, said in its own privacy text).
+ */
 @Composable private fun familiaApp() = FamiliaApp(stringResource(R.string.app_name), BuildConfig.VERSION_NAME, "SiriusMagic/grabadora-mcp",
-    stringResource(R.string.privacy_text))
+    stringResource(R.string.privacy_text), mcp = false)
 
 /** The app's colours, so the shared pages look like the rest of it. */
 @Composable private fun familiaColors() = RecColors.let { c ->

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -58,7 +59,7 @@ import com.zirakusa.grabadora.ui.theme.RecColors
         RoundButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), color = Color.Transparent, onClick = state::closeSearch)
         OutlinedTextField(state.query, { state.query = it.take(100) }, Modifier.weight(1f).padding(start = 8.dp), singleLine = true,
             placeholder = { Text(stringResource(R.string.search_hint)) }, shape = CircleShape,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { state.rememberSearch() }))
     }
 
 /** The bottom bar of selection mode: Compartir, Renombrar, Eliminar, Detalles (one at a time where it makes sense). */
@@ -70,7 +71,6 @@ import com.zirakusa.grabadora.ui.theme.RecColors
         BarItem(Icons.Outlined.Delete, stringResource(R.string.delete), s.canDelete) { state.dialog = Dialog.DELETE }
         BarItem(Icons.Outlined.Info, stringResource(R.string.details), s.canDetails) { state.dialog = Dialog.DETAILS }
     }
-    SelectionDialogs(state, actions)
 }
 
 @Composable private fun BarItem(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
@@ -82,9 +82,10 @@ import com.zirakusa.grabadora.ui.theme.RecColors
     }
 }
 
-@Composable private fun SelectionDialogs(state: RecState, actions: AppActions) {
-    val picked = state.picked
-    val close = { state.dialog = null }
+/** Renombrar, ¿Eliminar…? (always asked) and Detalles, for the selection or a swiped row. */
+@Composable fun ActionDialogs(state: RecState, actions: AppActions) {
+    val picked = state.acting
+    val close = { state.dialog = null; state.target = null }
     when (state.dialog) {
         Dialog.RENAME -> picked.singleOrNull()?.let { r ->
             val invalid = stringResource(R.string.rename_invalid)

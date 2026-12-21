@@ -33,7 +33,6 @@ import com.zirakusa.grabadora.ui.RecState
 import com.zirakusa.grabadora.ui.theme.RecColors
 import com.zirakusa.grabadora.ui.theme.RecTheme
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,8 +46,6 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var state: RecState
     private val library by lazy { Library(this) }
-    private val playback: Playback by lazy { Playback(this) { state.playing = false; state.position = 0; playback.seek(0) } }
-    private var ticker: Job? = null
     /** What to do again once Android's own «allow?» for a recording we did not make says yes. */
     private var retry: (() -> Unit)? = null
 
@@ -73,8 +70,9 @@ class MainActivity : ComponentActivity() {
         val actions = AppActions(record = ::record, allowMic = ::askMic,
             pause = { RecorderService.send(this, RecorderService.ACTION_PAUSE) }, resume = { RecorderService.send(this, RecorderService.ACTION_RESUME) },
             mark = { RecorderService.send(this, RecorderService.ACTION_MARK) }, done = { RecorderService.send(this, RecorderService.ACTION_STOP) },
-            opened = ::opened, closed = { stopPlaying(); playback.release() }, togglePlay = ::togglePlay, seek = { playback.seek(it) },
-            speed = { playback.speed(it) }, share = ::share, rename = ::rename, delete = ::delete, older = { readAudio.launch(READ_AUDIO) },
+            discard = { RecorderService.send(this, RecorderService.ACTION_DISCARD) },
+            opened = ::opened, closed = {}, togglePlay = ::togglePlay, seek = { PlayerHub.seek(it) },
+            speed = { PlayerHub.changeSpeed(it) }, share = ::share, rename = ::rename, delete = ::delete, older = { readAudio.launch(READ_AUDIO) },
             openArka = ::openArka, copy = ::copyText, transcribe = { ArkaTranscribe.request(this, it) }, toNotes = ::toNotes,
             reload = ::reload, leave = ::finish)
         setContent {
@@ -86,11 +84,13 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Session.saved) { reload() }
                 LaunchedEffect(ArkaTranscribe.version) { state.transcriptsVersion = ArkaTranscribe.version }
                 LaunchedEffect(Session.failed) { if (Session.failed > 0) state.notice = Notice.RECORD_FAILED }
+                LaunchedEffect(Unit) { while (true) { follow(); delay(100) } }
                 BackHandler(Session.active) { moveTaskToBack(true) }
                 BackHandler(!Session.active && (state.page != Page.LIST || state.selection.on || state.searching), onBack = ::back)
                 GrabadoraApp(state, actions)
             }
         }
+        if (savedInstanceState == null) handle(intent)
     }
 
     override fun onResume() {
@@ -99,13 +99,30 @@ class MainActivity : ComponentActivity() {
         reload()
     }
 
-    override fun onStop() { super.onStop(); if (state.playing) togglePlay() }
-    override fun onDestroy() { super.onDestroy(); playback.release() }
+    /** The launcher shortcut «Empezar a grabar», the widget without the microphone allowed, the playback notification. */
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
+
+    private fun handle(intent: Intent?) {
+        when (intent?.action) {
+            ACTION_RECORD -> record()
+            ACTION_OPEN_PLAYER -> PlayerHub.current?.let { r -> state.open(r); opened(r) }
+        }
+        intent?.action = null
+    }
+
+    /** The screen follows the one player (it keeps playing in the background; the headset may move to another one). */
+    private fun follow() {
+        val c = PlayerHub.current ?: run { state.playing = false; return }
+        if (state.page == Page.PLAYER && c.id != state.current?.id) { state.open(c); loadWave(c) }
+        if (c.id == state.expanded || (state.page == Page.PLAYER && c.id == state.current?.id)) {
+            state.playing = PlayerHub.playing; state.position = PlayerHub.position
+        }
+    }
 
     private fun back() = when {
         state.selection.on -> state.endSelection()
         state.searching -> state.closeSearch()
-        state.page == Page.PLAYER -> { stopPlaying(); playback.release(); state.closePlayer() }
+        state.page == Page.PLAYER -> state.closePlayer()
         else -> state.page = Page.LIST
     }
 
@@ -124,19 +141,23 @@ class MainActivity : ComponentActivity() {
     private fun askMic() = mic.launch(listOfNotNull(Manifest.permission.RECORD_AUDIO,
         if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null).toTypedArray())
 
+    /** A row's mini-player or the full player: the one player loads it (the list is for the headset's next/previous). */
     private fun opened(r: Recording) {
-        state.playFailed = !playback.open(r.uri.toUri())
+        state.playFailed = !PlayerHub.open(this, r, state.shown)
+        if (state.page == Page.PLAYER) loadWave(r)
+    }
+
+    private fun loadWave(r: Recording) {
         lifecycleScope.launch { state.wave = withContext(Dispatchers.IO) { Waves.load(this@MainActivity, r.id, r.uri.toUri()) } }
     }
 
+    /** Play/pause. Never during a call: then the screen says why. */
     private fun togglePlay() {
-        if (state.playing) { stopPlaying(); return }
-        playback.play(state.speed)
-        state.playing = true
-        ticker = lifecycleScope.launch { while (state.playing) { state.position = playback.position; delay(100) } }
+        if (PlayerHub.playing) { PlayerHub.pause(); state.playing = false; return }
+        val wanted = (if (state.page == Page.PLAYER) state.current else state.recordings.firstOrNull { it.id == state.expanded }) ?: return
+        if (PlayerHub.current?.id != wanted.id && !PlayerHub.open(this, wanted, state.shown)) { state.playFailed = true; return }
+        if (PlayerHub.play(state.speed)) { state.playing = true; state.notice = null } else state.notice = Notice.PLAY_IN_CALL
     }
-
-    private fun stopPlaying() { playback.pause(); state.playing = false; ticker?.cancel() }
 
     private fun share(list: List<Recording>) {
         val uris = list.map { library.shareUri(it) }
@@ -160,6 +181,7 @@ class MainActivity : ComponentActivity() {
 
     /** Ours go to the trash at once (after our «¿Eliminar…?»); for older ones Android asks too. */
     private fun delete(list: List<Recording>) {
+        if (list.any { it.id == PlayerHub.current?.id }) PlayerHub.stop()
         val refused = list.filter { r -> runCatching { library.delete(r) }.exceptionOrNull() is SecurityException }
         if (refused.isNotEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ask(library.trashRequest(refused)) {}
         else refused.forEach { r -> guarded { library.delete(r) } }
@@ -189,7 +211,7 @@ class MainActivity : ComponentActivity() {
             val id = withContext(Dispatchers.IO) { NotesInbox.add(this@MainActivity, Transcripts.noteTitle(r), Transcripts.noteBody(r, text, state.zone)) }
             if (id == null) return@launch Toast.makeText(this@MainActivity, R.string.transcript_no_notes, Toast.LENGTH_LONG).show()
             Toast.makeText(this@MainActivity, R.string.transcript_sent, Toast.LENGTH_SHORT).show()
-            if (deleteAfter) { stopPlaying(); playback.release(); state.closePlayer(); delete(listOf(r)) }
+            if (deleteAfter) { PlayerHub.stop(); state.closePlayer(); delete(listOf(r)) }
         }
     }
 
@@ -198,8 +220,13 @@ class MainActivity : ComponentActivity() {
         if (open != null) startActivity(open) else Toast.makeText(this, R.string.mcp_no_arka, Toast.LENGTH_LONG).show()
     }
 
-    private companion object {
+    companion object {
+        /** The launcher shortcut «Empezar a grabar» (and the widget, when the microphone must be asked first). */
+        const val ACTION_RECORD = "com.zirakusa.grabadora.action.RECORD"
+        /** The playback notification: back to the player. */
+        const val ACTION_OPEN_PLAYER = "com.zirakusa.grabadora.action.OPEN_PLAYER"
+
         /** Only to list the recordings made before reinstalling; the app's own need no permission. */
-        val READ_AUDIO = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+        private val READ_AUDIO = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
     }
 }
