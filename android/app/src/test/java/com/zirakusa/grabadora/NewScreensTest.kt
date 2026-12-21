@@ -6,6 +6,7 @@ import android.provider.MediaStore
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -69,7 +70,9 @@ class NewScreensTest {
     private var recorded = 0
     private lateinit var state: RecState
     private val actions = AppActions(record = { recorded++ }, delete = { l -> deleted += l.map { it.id } }, rename = { _, n -> renamed += n },
-        share = { l -> shared += l.map { it.id } }, opened = { opened += it.id }, togglePlay = { toggles++ }, discard = { discarded++ })
+        share = { l -> shared += l.map { it.id } }, opened = { opened += it.id }, togglePlay = { toggles++ }, discard = { discarded++ },
+        marks = { r, m -> marked += r.id to m; state.setMarkers(r, m) })
+    private val marked = mutableListOf<Pair<Long, List<Long>>>()
 
     private fun at(d: Int, h: Int, m: Int) = ZonedDateTime.of(2026, 11, d, h, m, 40, 0, zone).toInstant().toEpochMilli()
     private fun rec(id: Long, name: String, date: Long, ms: Long, source: Source = Source.OWN, ext: String = ".m4a") =
@@ -242,5 +245,47 @@ class NewScreensTest {
         assertEquals(Activity.RESULT_CANCELED, shadowOf(activity).resultCode)
         assertTrue(activity.isFinishing)
         RecordWidget.refresh(activity)                                                      // no widget placed: nothing happens
+    }
+
+    /** R2: in the player, «Añadir marca» puts a flag where it is playing; ✕ deletes one. */
+    @Test fun playerAddsAndDeletesMarks() {
+        show(); state.show(list)
+        state.open(list[1]); state.position = 30_000
+        compose.onNodeWithText("Añadir marca").performClick()
+        assertEquals(2L to listOf(30_000L), marked.last())
+        compose.onNodeWithText("Marca 1 · 00:30").assertExists()
+        shot("player-marks")
+        state.position = 30_400
+        compose.onNodeWithText("Añadir marca").performClick()                              // never two within a second
+        assertEquals(listOf(30_000L), marked.last().second)
+        compose.onNodeWithContentDescription("Borrar marca 1").performClick()
+        assertEquals(emptyList<Long>(), marked.last().second)
+        compose.onNodeWithText("Marca 1 · 00:30").assertDoesNotExist()
+    }
+
+    /** «Empezar a grabar» from outside opens the panel ready: only the person's tap on the big button records. */
+    @Test fun readyPanelWaitsForTheTap() {
+        show(); state.show(list)
+        state.ready = true
+        compose.onNodeWithText("Toca el botón rojo para empezar. Grabadora nunca graba sola.").assertExists()
+        shot("ready")
+        assertEquals(0, recorded)
+        compose.onAllNodesWithContentDescription("Grabar").assertCountEquals(1)                  // only the panel: the capsule hides
+        compose.onNodeWithText("Cancelar").performClick()
+        assertEquals(0, recorded); assertEquals(false, state.ready)
+        state.ready = true
+        compose.onAllNodesWithContentDescription("Grabar").onLast().performClick()
+        assertEquals(1, recorded); assertEquals(false, state.ready)
+    }
+
+    /** Any app may send «record» to the exported main screen: it must never start the microphone by itself. */
+    @Test fun externalRecordIntentDoesNotStartTheRecorder() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.POST_NOTIFICATIONS)
+        val intent = Intent(MainActivity.ACTION_RECORD).setClassName(app, MainActivity::class.java.name)
+        Robolectric.buildActivity(MainActivity::class.java, intent).setup()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertNull(shadowOf(app).nextStartedService)
+        assertEquals(false, Session.active)
     }
 }

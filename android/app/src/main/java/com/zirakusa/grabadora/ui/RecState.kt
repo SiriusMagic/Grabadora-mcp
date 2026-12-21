@@ -76,6 +76,8 @@ class RecState(values: KeyValues, val zone: ZoneId = ZoneId.systemDefault()) {
     var dialog by mutableStateOf<Dialog?>(null)
     /** «Grabadora necesita el micrófono…», shown before Android's own question. */
     var askMic by mutableStateOf(false)
+    /** «Empezar a grabar» from outside: the panel is open, ready; only the person's tap on the big button records. */
+    var ready by mutableStateOf(false)
     /** «Grabaciones anteriores»: the person let Grabadora see the recordings made before reinstalling. */
     var olderAllowed by mutableStateOf(false)
 
@@ -108,6 +110,12 @@ class RecState(values: KeyValues, val zone: ZoneId = ZoneId.systemDefault()) {
         if (!same) { position = 0; playing = false }
     }
     /** Back to the list; the recording keeps playing (in the background, with its notification) until paused. */
+    /** New flags for [r], shown at once (the activity keeps them). */
+    fun setMarkers(r: Recording, markers: List<Long>) {
+        val next = r.copy(markers = markers)
+        recordings = recordings.map { if (it.id == r.id) next else it }
+        if (current?.id == r.id) current = next
+    }
     fun closePlayer() { askDeleteToNotes = false; page = Page.LIST }
 
     /** A tap: in selection mode it picks or unpicks; otherwise the caller opens the recording (true). */

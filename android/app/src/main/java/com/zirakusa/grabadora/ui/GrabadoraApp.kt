@@ -19,6 +19,7 @@ import com.zirakusa.grabadora.Session
 import com.zirakusa.grabadora.data.Recording
 import com.zirakusa.grabadora.ui.screens.ListScreen
 import com.zirakusa.grabadora.ui.screens.PlayerScreen
+import com.zirakusa.grabadora.ui.screens.ReadyPanel
 import com.zirakusa.grabadora.ui.screens.RecordSheet
 import com.zirakusa.grabadora.ui.screens.SettingsScreen
 import com.zirakusa.grabadora.ui.screens.Sheet
@@ -41,6 +42,8 @@ class AppActions(
     val opened: (Recording) -> Unit = {},
     val closed: () -> Unit = {},
     val togglePlay: () -> Unit = {},
+    /** The player's flags changed (added or deleted by the person): keep them for [Recording]. */
+    val marks: (Recording, List<Long>) -> Unit = { _, _ -> },
     val seek: (Long) -> Unit = {},
     val speed: (Float) -> Unit = {},
     val share: (List<Recording>) -> Unit = {},
@@ -71,6 +74,7 @@ class AppActions(
         // The record capsule grows into the recording panel.
         AnimatedVisibility(Session.active, enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom)) { RecordSheet(actions) }
+        if (state.ready && !Session.active) ReadyPanel({ state.ready = false; actions.record() }) { state.ready = false }
         if (state.askMic) Sheet(stringResource(R.string.mic_title), { state.askMic = false }, stringResource(R.string.mic_continue),
             onAction = { state.askMic = false; actions.allowMic() }) {
             Text(stringResource(R.string.mic_text), color = RecColors.Text, fontSize = 15.sp)

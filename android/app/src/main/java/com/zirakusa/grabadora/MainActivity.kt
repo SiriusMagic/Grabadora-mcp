@@ -71,7 +71,8 @@ class MainActivity : ComponentActivity() {
             pause = { RecorderService.send(this, RecorderService.ACTION_PAUSE) }, resume = { RecorderService.send(this, RecorderService.ACTION_RESUME) },
             mark = { RecorderService.send(this, RecorderService.ACTION_MARK) }, done = { RecorderService.send(this, RecorderService.ACTION_STOP) },
             discard = { RecorderService.send(this, RecorderService.ACTION_DISCARD) },
-            opened = ::opened, closed = {}, togglePlay = ::togglePlay, seek = { PlayerHub.seek(it) },
+            opened = ::opened, closed = {}, togglePlay = ::togglePlay,
+            marks = { r, list -> state.setMarkers(r, list); com.zirakusa.grabadora.data.MetaStore(SharedValues(this)).save(r.id, r.durationMs, list) }, seek = { PlayerHub.seek(it) },
             speed = { PlayerHub.changeSpeed(it) }, share = ::share, rename = ::rename, delete = ::delete, older = { readAudio.launch(READ_AUDIO) },
             openArka = ::openArka, copy = ::copyText, transcribe = { ArkaTranscribe.request(this, it) }, toNotes = ::toNotes,
             reload = ::reload, leave = ::finish)
@@ -104,7 +105,9 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         when (intent?.action) {
-            ACTION_RECORD -> record()
+            // Any app can send this (the activity is exported, extras can be faked): it never starts the microphone. It
+            // opens the panel ready to record; recording starts only when the person taps the big button.
+            ACTION_RECORD -> if (!Session.active) state.ready = true
             ACTION_OPEN_PLAYER -> PlayerHub.current?.let { r -> state.open(r); opened(r) }
         }
         intent?.action = null
@@ -221,7 +224,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        /** The launcher shortcut «Empezar a grabar» (and the widget, when the microphone must be asked first). */
+        /** «Empezar a grabar» (launcher shortcut; the widget when the microphone must be asked first): opens the ready panel. */
         const val ACTION_RECORD = "com.zirakusa.grabadora.action.RECORD"
         /** The playback notification: back to the player. */
         const val ACTION_OPEN_PLAYER = "com.zirakusa.grabadora.action.OPEN_PLAYER"

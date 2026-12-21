@@ -95,7 +95,7 @@ import com.zirakusa.familia.ui.FamiliaSkeletonList
             if (state.selection.on) SelectionBar(state, actions)
         }
         if (!state.selection.on) NoticeLine(state, Modifier.align(Alignment.BottomCenter))
-        if (!state.selection.on && !Session.active) RecordCapsule(Modifier.align(Alignment.BottomCenter), actions.record)
+        if (!state.selection.on && !Session.active && !state.ready) RecordCapsule(Modifier.align(Alignment.BottomCenter), actions.record)
         ActionDialogs(state, actions)
     }
 }

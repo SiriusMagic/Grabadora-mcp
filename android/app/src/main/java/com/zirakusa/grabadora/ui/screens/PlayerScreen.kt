@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Forward10
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -31,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zirakusa.grabadora.R
 import com.zirakusa.grabadora.data.Clock
+import com.zirakusa.grabadora.data.Markers
 import com.zirakusa.grabadora.data.TranscriptStatus
 import com.zirakusa.grabadora.ui.AppActions
 import com.zirakusa.grabadora.ui.RecState
@@ -53,12 +56,18 @@ import com.zirakusa.familia.ui.FamiliaErrorState
         Text(dateText(r.date, state.zone, l) + " · " + Clock.size(r.size, l), Modifier.padding(start = 8.dp), color = RecColors.Muted, fontSize = 14.sp)
         FileWave(state.wave, state.position.toFloat() / length, r.markers.map { it.toFloat() / length },
             Modifier.fillMaxWidth().height(if (state.transcript(r.id).status == TranscriptStatus.DONE) 96.dp else 160.dp).padding(top = 12.dp)) { seek((it * length).toLong()) }
-        if (r.markers.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Flags: a tap jumps there; ✕ deletes one; «Añadir marca» puts one where it is playing (never two in a second).
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             r.markers.forEachIndexed { i, at ->
                 AssistChip({ seek(at) }, { Text(stringResource(R.string.marker_n, i + 1, Clock.position(at))) },
                     leadingIcon = { Icon(Icons.Outlined.Bookmark, null, tint = RecColors.AccentText) },
+                    trailingIcon = { RoundButton(Icons.Outlined.Close, stringResource(R.string.marker_delete, i + 1), size = 24.dp,
+                        color = androidx.compose.ui.graphics.Color.Transparent) { actions.marks(r, Markers.remove(r.markers, at)) } },
                     colors = AssistChipDefaults.assistChipColors(containerColor = RecColors.Card))
             }
+            AssistChip({ actions.marks(r, Markers.add(r.markers, state.position)) }, { Text(stringResource(R.string.marker_add)) },
+                leadingIcon = { Icon(Icons.Outlined.BookmarkAdd, null, tint = RecColors.AccentText) },
+                colors = AssistChipDefaults.assistChipColors(containerColor = RecColors.Card))
         }
         TranscriptCard(r, state, actions, Modifier.weight(1f))
         Slider(state.position.toFloat().coerceIn(0f, length.toFloat()), { seek(it.toLong()) }, valueRange = 0f..length.toFloat(),

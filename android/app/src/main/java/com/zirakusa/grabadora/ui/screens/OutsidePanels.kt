@@ -1,5 +1,14 @@
 package com.zirakusa.grabadora.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -52,4 +61,24 @@ private fun actionsOf(send: (String) -> Unit) = PanelActions(pause = { send(Reco
         if (!busy) RecordButton(null, stringResource(R.string.record), size = 96.dp, onClick = onRecord)
         TextButton(onCancel) { Text(stringResource(R.string.cancel), color = RecColors.Text) }
     }
+}
+
+/**
+ * «Empezar a grabar» from the launcher shortcut (or any app): the panel opens ready, with the big red button focused.
+ * Nothing records until the person taps it.
+ */
+@Composable fun ReadyPanel(onRecord: () -> Unit, onCancel: () -> Unit) {
+    val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+        .clickable(onClickLabel = stringResource(R.string.cancel), onClick = onCancel), contentAlignment = Alignment.BottomCenter) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(RecColors.Sheet)
+            .clickable(enabled = false) {}.navigationBarsPadding().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(R.string.shortcut_record_long), fontSize = 22.sp)
+            Text(stringResource(R.string.ready_hint), color = RecColors.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
+            RecordButton(null, stringResource(R.string.record), Modifier.focusRequester(focus).focusable(), size = 110.dp, onClick = onRecord)
+            TextButton(onCancel) { Text(stringResource(R.string.cancel), color = RecColors.Text) }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }
