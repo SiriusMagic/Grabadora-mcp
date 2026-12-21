@@ -119,6 +119,8 @@ class TranscriptsProvider : ContentProvider() {
                 ArkaTranscribe.release(context, id)
             }
             "pending_transcripts" -> {
+                // «Rellenado» lends audio to Arka without a tap on the phone: only with «Dejar que la IA escuche» on.
+                if (!com.zirakusa.grabadora.data.Settings(SharedValues(context)).aiListen) return Bundle().apply { putParcelableArrayList("recordings", ArrayList<Bundle>()) }
                 val library = Library(context)
                 val list = Transcripts.pending(library.list(), store, extras?.getInt("max", 20)?.coerceIn(1, 50) ?: 20)
                 val out = list.map { r ->

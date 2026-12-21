@@ -7,7 +7,6 @@ import com.zirakusa.grabadora.mcp.Access
 import com.zirakusa.grabadora.mcp.McpHandler
 import com.zirakusa.grabadora.mcp.McpMode
 import com.zirakusa.grabadora.mcp.RecorderData
-import com.zirakusa.grabadora.mcp.Token
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -55,27 +54,26 @@ class McpTest {
         override fun transcript(recording: Recording) = texts[recording.id] ?: com.zirakusa.grabadora.data.TranscriptInfo(com.zirakusa.grabadora.data.TranscriptStatus.NONE)
         override fun transcribe(recording: Recording) = arka.also { if (it == com.zirakusa.grabadora.data.TranscriptStatus.WAITING) texts[recording.id] = com.zirakusa.grabadora.data.TranscriptInfo(it) }
     }
-    private val writer = Token("grb_" + "w".repeat(40), Access.WRITE)
-    private val reader = Token("grb_" + "r".repeat(40), Access.READ)
-    private val handler = McpHandler({ listOf(writer, reader) }, data, "0.1.0")
+    private val writer = Access.WRITE
+    private val reader = Access.READ
+    private fun handler(access: Access) = McpHandler(data, "0.1.0", access)
 
-    private fun rpc(token: Token, method: String, params: JSONObject = JSONObject()) = runBlocking {
-        JSONObject(handler.handle("POST", "/mcp", mapOf("Authorization" to "Bearer ${token.secret}"), emptyMap(),
-            JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", method).put("params", params).toString()).body).getJSONObject("result")
-    }
-    private fun tool(name: String, args: JSONObject, token: Token = writer) = rpc(token, "tools/call", JSONObject().put("name", name).put("arguments", args))
+    private fun rpc(token: Access, method: String, params: JSONObject = JSONObject()) =
+        JSONObject(handler(token).answer(JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", method).put("params", params).toString())!!)
+            .getJSONObject("result")
+    private fun tool(name: String, args: JSONObject, token: Access = writer) = rpc(token, "tools/call", JSONObject().put("name", name).put("arguments", args))
     private fun ok(name: String, args: JSONObject = JSONObject()) =
         tool(name, args).also { assertFalse(it.toString(), it.optBoolean("isError")) }.getJSONObject("structuredContent")
-    private fun code(name: String, args: JSONObject = JSONObject(), token: Token = writer) = tool(name, args, token).also { assertTrue(it.optBoolean("isError")) }
+    private fun code(name: String, args: JSONObject = JSONObject(), token: Access = writer) = tool(name, args, token).also { assertTrue(it.optBoolean("isError")) }
         .getJSONObject("structuredContent").getJSONObject("error").getString("code")
-    private fun names(token: Token) = rpc(token, "tools/list").getJSONArray("tools").let { t -> (0 until t.length()).map { t.getJSONObject(it).getString("name") } }
+    private fun names(token: Access) = rpc(token, "tools/list").getJSONArray("tools").let { t -> (0 until t.length()).map { t.getJSONObject(it).getString("name") } }
 
     @Test fun listsTheTools() {
         assertEquals(listOf("rec_list", "rec_get", "rec_rename", "rec_audio", "rec_transcript", "rec_status", "rec_transcribe"), names(writer))
         assertEquals(listOf("rec_list", "rec_get", "rec_transcript", "rec_status"), names(reader))
         val init = rpc(writer, "initialize")
         assertEquals("grabadora", init.getJSONObject("serverInfo").getString("name"))
-        assertEquals("redirect", init.getJSONObject("_meta").getJSONObject(McpHandler.TOKEN_META).getString("kind"))
+        assertTrue(!init.has("_meta"))                                                       // no tokens: only Arka, over IPC
         // The AI never records nor deletes: no such tool exists. It hears a recording only through rec_audio, which needs the
         // person's switch on the phone (audioForTranscribing).
         assertTrue(names(writer).none { it.contains("record") || it.contains("start") || it.contains("delete") })
@@ -95,7 +93,8 @@ class McpTest {
         assertEquals(1, found.getInt("count")); assertEquals(2, found.getJSONArray("recordings").getJSONObject(0).getInt("markers"))
         assertEquals(1, ok("rec_list", JSONObject().put("limit", 1)).getJSONArray("recordings").length())
         val one = ok("rec_get", JSONObject().put("id", 1)).getJSONObject("recording")
-        assertEquals("Reunión de equipo.m4a", one.getString("file_name")); assertEquals("Music/Grabadora", one.getString("location"))
+        assertEquals("Reunión de equipo.m4a", one.getString("file_name")); assertFalse(one.has("location"))   // never where it is
+        assertFalse(one.toString().contains("Music/") || one.toString().contains("uri"))
         assertEquals(1_048_576, one.getLong("size_bytes")); assertEquals("01:05", one.getString("length"))
         val mark = one.getJSONArray("markers").getJSONObject(1)
         assertEquals(2, mark.getInt("n")); assertEquals(40.0, mark.getDouble("at_seconds"), 0.0); assertEquals("00:40", mark.getString("at"))
@@ -105,7 +104,12 @@ class McpTest {
     @Test fun transcripts() {
         val none = ok("rec_transcript", JSONObject().put("id", 1))
         assertEquals("NONE", none.getString("status")); assertFalse(none.has("text"))
+        // Asking Arka to write it down lends it the audio: only with «Dejar que la IA escuche» on, like rec_audio.
+        assertEquals("NOT_ALLOWED", code("rec_transcribe", JSONObject().put("id", 1)))
+        assertEquals("NONE", ok("rec_transcript", JSONObject().put("id", 1)).getString("status"))
+        listening = true
         assertEquals("WAITING", ok("rec_transcribe", JSONObject().put("id", 1)).getString("status"))
+        listening = false
         assertEquals("WAITING", ok("rec_transcript", JSONObject().put("id", 1)).getString("status"))
         texts[1] = com.zirakusa.grabadora.data.TranscriptInfo(com.zirakusa.grabadora.data.TranscriptStatus.WORKING, 0.456f)
         assertEquals(0.46, ok("rec_transcript", JSONObject().put("id", 1)).getDouble("progress"), 0.0)
@@ -117,6 +121,7 @@ class McpTest {
         assertEquals("Hola equipo.", done.getString("text"))
         assertEquals("DONE", ok("rec_transcribe", JSONObject().put("id", 1)).getString("status"))   // already written: not asked again
         assertFalse(done.toString().contains("content://"))
+        listening = true
         arka = com.zirakusa.grabadora.data.TranscriptStatus.NO_ARKA
         assertEquals("NO_ARKA", code("rec_transcribe", JSONObject().put("id", 2)))
         arka = com.zirakusa.grabadora.data.TranscriptStatus.NO_MODEL
@@ -159,14 +164,14 @@ class McpTest {
         assertEquals(0, renames)
     }
 
-    @Test fun wrongAndPausedTokensAreRefused() = runBlocking {
-        val body = """{"jsonrpc":"2.0","id":1,"method":"tools/list"}"""
-        assertEquals(401, handler.handle("POST", "/mcp", mapOf("Authorization" to "Bearer wrong_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"), emptyMap(), body).status)
-        assertEquals(401, handler.handle("POST", "/mcp", mapOf("Authorization" to "Bearer grb_wrong"), emptyMap(), body).status)
-        assertEquals(401, handler.handle("POST", "/mcp", emptyMap(), emptyMap(), body).status)
-        assertEquals(200, handler.handle("POST", "/mcp", emptyMap(), mapOf("token" to reader.secret), body).status)
-        assertEquals(404, handler.handle("POST", "/other", emptyMap(), emptyMap(), body).status)
-        assertTrue(Token.secret().startsWith("grb_"))
+    /** Only JSON-RPC over IPC: bad JSON is a parse error, notifications get no answer, batches answer each call. */
+    @Test fun answersOnlyJsonRpc() {
+        val h = handler(writer)
+        assertEquals(-32700, JSONObject(h.answer("{nope")!!).getJSONObject("error").getInt("code"))
+        assertEquals(null, h.answer("""{"jsonrpc":"2.0","method":"notifications/initialized"}"""))
+        val batch = org.json.JSONArray(h.answer("""[{"jsonrpc":"2.0","id":1,"method":"ping"},{"jsonrpc":"2.0","id":2,"method":"nope"}]""")!!)
+        assertEquals(2, batch.length()); assertEquals(-32601, batch.getJSONObject(1).getJSONObject("error").getInt("code"))
+        assertEquals(-32600, JSONObject(h.answer(" ".repeat(McpHandler.MAX_BODY + 1))!!).getJSONObject("error").getInt("code"))
     }
     /** rec_audio: only with the switch on and a read-and-write token; the .m4a in parts with its date, length and weight. */
     @Test fun audioForTranscribing() {

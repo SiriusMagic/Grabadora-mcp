@@ -64,7 +64,7 @@ object RecTools {
             "h:mm:ss), size (bytes and «3,20 MB») and how many flags it has. The audio itself only through rec_audio.", false,
             schema(emptyList(), "query" to prop("string", "Only names with all these words (accents and case do not matter)."),
                 "limit" to prop("integer", "At most this many (1–$LIMIT_MAX, default $LIMIT)."))),
-        Tool("rec_get", "One recording's details: file name, folder, size, date, length and its flags (seconds from the start).",
+        Tool("rec_get", "One recording's details: file name, size, date, length and its flags (seconds from the start).",
             false, schema(listOf("id"), id)),
         Tool("rec_rename", "Renames a recording (the file keeps its .m4a or .amr ending). If another one has that name, «(2)» is added.",
             true, schema(listOf("id", "name"), id, "name" to prop("string", "The new name, up to ${Names.MAX} characters."))),
@@ -80,14 +80,15 @@ object RecTools {
             "Read only: the AI can never start, stop or discard a recording.", false,
             schema(emptyList(), "interruptions" to prop("integer", "How many of the last interruptions (0–${InterruptionLog.MAX}, default 5)."))),
         Tool("rec_transcribe", "Asks Arka to write one recording down on the phone (no internet). It takes a while: read the " +
-            "result later with rec_transcript. NO_ARKA if Arka is not installed.", true, schema(listOf("id"), id)),
+            "result later with rec_transcript. Only if the person allowed it in Grabadora › Ajustes («Dejar que la IA escuche las " +
+            "grabaciones»); otherwise NOT_ALLOWED. NO_ARKA if Arka is not installed.", true, schema(listOf("id"), id)),
     )
 
     fun available(access: Access) = tools.filter { !it.write || access == Access.WRITE }
 
     fun call(name: String, args: JSONObject, access: Access, data: RecorderData): JSONObject {
         val tool = tools.firstOrNull { it.name == name } ?: throw ToolFailure("UNKNOWN_TOOL", "No tool called «$name».")
-        if (tool.write && access != Access.WRITE) throw ToolFailure("READ_ONLY", "This token can only read. Create a read-and-write token in Grabadora.")
+        if (tool.write && access != Access.WRITE) throw ToolFailure("READ_ONLY", "This caller can only read.")
         val props = tool.schema.getJSONObject("properties")
         args.keys().forEach { if (!props.has(it)) throw ToolFailure("BAD_ARGUMENT", "Unknown argument «$it».") }
         val required = tool.schema.getJSONArray("required")
@@ -100,6 +101,8 @@ object RecTools {
             "rec_status" -> status(args, data, zone)
             "rec_transcript" -> find(args, data).let { r -> transcript(r, data.transcript(r), zone, data) }
             "rec_transcribe" -> find(args, data).let { r ->
+                // Arka gets to read the audio to write it down: only like rec_audio, with the person's switch on.
+                if (!data.aiListen()) throw notAllowed()
                 val current = data.transcript(r)
                 if (current.status == TranscriptStatus.DONE || current.busy) transcript(r, current, zone, data)
                 else when (val status = data.transcribe(r)) {
@@ -138,8 +141,7 @@ object RecTools {
      * and weight. Only with a read-and-write token and while the person allows it on the phone; never while recording.
      */
     private fun audio(args: JSONObject, data: RecorderData, zone: ZoneId): JSONObject {
-        if (!data.aiListen()) throw ToolFailure("NOT_ALLOWED", "The person hasn't let the AI listen to recordings. Ask them to turn on " +
-            "Grabadora › Ajustes › «Dejar que la IA escuche las grabaciones».")
+        if (!data.aiListen()) throw notAllowed()
         val recording = find(args, data)
         val part = if (!args.has("part")) 1L else integer(args.opt("part")) ?: throw ToolFailure("BAD_ARGUMENT", "part must be an integer.")
         val parts = Audio.parts(recording.size)
@@ -179,6 +181,9 @@ object RecTools {
             }))
     }
 
+    private fun notAllowed() = ToolFailure("NOT_ALLOWED", "The person hasn't let the AI listen to recordings. Ask them to turn on " +
+        "Grabadora › Ajustes › «Dejar que la IA escuche las grabaciones».")
+
     private fun integer(value: Any?): Long? = (value as? Number)?.takeIf { it is Int || it is Long }?.toLong()
 
     private fun find(args: JSONObject, data: RecorderData): Recording {
@@ -193,8 +198,8 @@ object RecTools {
         .put("seconds", Clock.seconds(r.durationMs)).put("length", Clock.duration(r.durationMs))
         .put("size_bytes", r.size).put("size", Clock.size(r.size, java.util.Locale.forLanguageTag("es"))).put("markers", r.markers.size)
 
-    private fun details(r: Recording, zone: ZoneId) = summary(r, zone).put("file_name", r.fileName).put("location", r.location)
-
+    /** Never where the file is (no path, folder or uri): only what a model needs. */
+    private fun details(r: Recording, zone: ZoneId) = summary(r, zone).put("file_name", r.fileName)
         .put("markers", JSONArray(r.markers.mapIndexed { i, at ->
             JSONObject().put("n", i + 1).put("at_seconds", Clock.seconds(at)).put("at", Clock.position(at))
         }))

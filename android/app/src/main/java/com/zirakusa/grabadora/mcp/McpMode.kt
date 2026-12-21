@@ -24,8 +24,6 @@ object McpMode {
     var onChanged: () -> Unit = {}
 
     private var prefs: android.content.SharedPreferences? = null
-    /** The handler's key, made fresh in memory each start: it never leaves the app (Arka is checked by `familia` › hub). */
-    private val token = Token(Token.secret())
 
     fun load(context: Context) {
         if (prefs != null) return
@@ -45,9 +43,7 @@ object McpMode {
     /** One JSON-RPC request from Arka (through [HubLinkProvider]). Null before [load]. */
     fun local(body: String): String? {
         val d = data ?: return null
-        return kotlinx.coroutines.runBlocking {
-            McpHandler({ listOf(token) }, d, BuildConfig.VERSION_NAME).handle("POST", "/mcp", mapOf("Authorization" to "Bearer ${token.secret}"), emptyMap(), body).body
-        }
+        return McpHandler(d, BuildConfig.VERSION_NAME).answer(body)
     }
 
 }
