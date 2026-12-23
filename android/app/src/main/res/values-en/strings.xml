@@ -26,7 +26,7 @@
     <string name="record_failed">Could not record. Is another app using the microphone?</string>
     <string name="play_failed">This file cannot be played.</string>
     <string name="mic_title">Allow the microphone</string>
-    <string name="mic_text">Grabadora uses the microphone only while you record, when you tap the red button. What it records stays on this phone, in Music › Grabadora. On Android 13 or later it also asks to show a notification, so you can see it is recording and pause or stop from there.</string>
+    <string name="mic_text">Grabadora uses the microphone only while you record, when you tap the red button. What it records stays on this phone, in Music › Grabadora. On Android 13 or later it also asks to show a notification, so you can see it is recording and tap it to pause or save.</string>
     <string name="mic_continue">Continue</string>
     <string name="mic_denied">Without the microphone it cannot record. You can allow it in the phone\'s settings.</string>
     <string name="all">All</string>
@@ -80,7 +80,7 @@
     <string name="accent_purple">Purple</string>
     <string name="accent_blue">Blue</string>
     <string name="accent_green">Green</string>
-    <string name="privacy_text">Grabadora has no ads, analytics, accounts or internet permission. The microphone is used only while you record, and it only starts with your tap: the red button, the widget, or the red button of the panel opened by the «Start recording» shortcut and by apps that ask you to record (no app can start recording by itself); the AI can never record or delete. Recordings are kept only on this phone, in Music › Grabadora, and the settings, marks, waveforms, recent searches and interruptions stay out of cloud backups. Only if you turn on the IPC connection with Gateway Hub can Arka (same signature, on this phone) see the names, dates, lengths, sizes and marks of your recordings and the recording status, and rename them; never where they are. The AI only listens with «Let the AI listen to recordings» on, or when you tap «Transcribe with Arka» on a recording (that recording then goes to Arka, on the phone, to be written down); the text is shown to the AI only with the switch on. Recordings are in Music › Grabadora, not in the app\'s private storage: on Android 10 or later they stay there if you uninstall Grabadora. Only you delete, on the phone.</string>
+    <string name="privacy_text">Grabadora has no ads, analytics, accounts or internet permission. The microphone is used only while you record, and it only starts with your tap: the red button, the widget, or the red button of the panel opened by the «Start recording» shortcut and by apps that ask you to record (no app can start recording by itself); the AI can never record or delete. Recordings are kept only on this phone, in Music › Grabadora, and the settings, marks, waveforms, recent searches, interruptions and who started each recording (with the time) stay out of cloud backups. Only if you turn on the IPC connection with Gateway Hub (1, 7 or 30 days; it turns itself off) can Arka (same signature, on this phone) see the names, dates, lengths, sizes, marks and origin of your recordings and the recording status; never where they are. It can only propose a new name or a transcription: you confirm it inside Grabadora. Codes recognised in names and texts reach it hidden. The AI only listens with «Let the AI listen to recordings» on, or when you tap «Transcribe with Arka» on a recording (that recording then goes to Arka, on the phone, to be written down); the text is shown to the AI only with the switch on. Recordings are in Music › Grabadora, not in the app\'s private storage: on Android 10 or later they stay there if you uninstall Grabadora. With «Record for another app», that recording goes to the app that asked. Only you delete, on the phone.</string>
     <string name="mcp_status_off">Off</string>
     <string name="hub_link_permission">Link with Gateway Hub</string>
     <string name="summary_recording">Recording · %1$s</string>
@@ -97,7 +97,7 @@
     <string name="icon_hint">Changes the home-screen icon. Some launchers take a few seconds to show it.</string>
     <string name="mcp_no_arka">Install Arka to turn MCP mode on.</string>
     <string name="mcp_listen">Let the AI listen to recordings</string>
-    <string name="mcp_listen_hint">So a model can transcribe them to text: with this on, an AI with a read-and-write token can ask for a recording\'s audio (with its date and time, length and size). Off, the audio never leaves.</string>
+    <string name="mcp_listen_hint">So a model can transcribe them to text: with this on, and the IPC connection with Gateway Hub too, the AI can ask through Arka for any recording\'s audio (with its date and time, length and size) and read its text. Off, the audio never leaves.</string>
     <!-- Transcript (Arka writes it on the phone) -->
     <string name="transcript_title">Transcript</string>
     <string name="transcript_ask">Transcribe with Arka</string>
@@ -172,4 +172,42 @@
     <string name="ready_hint">Tap the red button to start. Grabadora never records by itself.</string>
     <string name="marker_add">Add mark</string>
     <string name="marker_delete">Delete mark %1$d</string>
+    <!-- 1.0.1 -->
+    <string name="requests_channel">Requests from Arka</string>
+    <string name="ask_rename_title">Arka wants to rename a recording</string>
+    <string name="ask_hint">Tap to see it whole in Grabadora. Nothing happens unless you confirm it there.</string>
+    <string name="ask_confirm">Confirm</string>
+    <string name="ask_no">No</string>
+    <string name="ask_new_name">New name: %1$s</string>
+    <string name="ask_clash">There is already one called «%1$s»: it gets a number so nothing is replaced.</string>
+    <string name="ask_transcribe_text">Arka will read the whole audio to write it down on this phone, without internet. With «Let the AI listen to recordings» on, the AI will be able to read the text.</string>
+    <string name="ask_gone">That request is gone, or the recording changed. Ask again if you need it.</string>
+    <string name="ask_changed">The recording changed after you saw it: nothing was done.</string>
+    <string name="ask_renamed">Renamed</string>
+    <string name="ask_asked">Sent to Arka to be written down</string>
+    <string name="ask_failed">It could not be done.</string>
+    <string name="short_title">Very short recording from the widget</string>
+    <string name="short_text">It started and ended within a few seconds: maybe two taps by accident. Keep it?</string>
+    <string name="short_keep">Keep</string>
+    <string name="short_notice">A %1$d s recording made with the widget was saved. Tap to keep or discard it.</string>
+    <string name="recording_open">%1$s · tap to pause or save</string>
+    <string name="for_app_who">Asked by: %1$s</string>
+    <string name="details_started">Who started it</string>
+    <string name="details_stopped">Who stopped it</string>
+    <string name="origin_app">You, with Grabadora\'s red button</string>
+    <string name="origin_ready">You, with the red button of the panel opened by the «Start recording» shortcut (or another app)</string>
+    <string name="origin_widget">The widget\'s button</string>
+    <string name="origin_other_app">You, with the red button of «Record for another app». Asked by %1$s (%2$s)</string>
+    <string name="origin_other_unknown">You, with the red button of «Record for another app». Android didn\'t say which app asked</string>
+    <string name="origin_unknown">Not known: recorded before version 1.0.1 or before reinstalling</string>
+    <string name="origin_other_recorder">Not made by Grabadora but by another app</string>
+    <string name="stopped_app">You, in Grabadora</string>
+    <string name="stopped_lock">You, on the lock screen\'s panel</string>
+    <string name="stopped_widget">The widget\'s button</string>
+    <string name="stopped_other_app">You, in «Record for another app»</string>
+    <string name="stopped_system">Android closed the recording or the microphone failed; what there was is saved</string>
+    <plurals name="ask_transcribe_title">
+        <item quantity="one">Arka wants to write down %1$d recording</item>
+        <item quantity="other">Arka wants to write down %1$d recordings</item>
+    </plurals>
 </resources>

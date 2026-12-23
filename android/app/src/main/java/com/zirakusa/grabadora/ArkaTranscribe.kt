@@ -19,11 +19,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
+import com.zirakusa.familia.hub.HubIpc
+import com.zirakusa.grabadora.data.Ask
+import com.zirakusa.grabadora.data.AskItem
+import com.zirakusa.grabadora.data.AskKind
 import com.zirakusa.grabadora.data.Recording
 import com.zirakusa.grabadora.data.TranscriptReason
 import com.zirakusa.grabadora.data.TranscriptStatus
 import com.zirakusa.grabadora.data.TranscriptStore
 import com.zirakusa.grabadora.data.Transcripts
+import com.zirakusa.grabadora.data.Veil
 
 /**
  * «Transcribir con Arka»: Grabadora knows where to send its audio. Arka (or Arka Prueba) writes it down with Whisper on
@@ -57,19 +62,20 @@ object ArkaTranscribe {
         val arka = arka(app) ?: run { store.failed(r.id, TranscriptStatus.NO_ARKA); changed(); return false }
         val uri = Library(app).shareUri(r)
         runCatching { app.grantUriPermission(arka, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        fun back() = runCatching { app.revokeUriPermission(arka, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         store.waiting(r.id); changed()
         val reply = Messenger(Handler(Looper.getMainLooper()) { m ->
             when (m.arg1) {
                 ACCEPTED -> Unit
-                NO_MODEL -> { store.failed(r.id, TranscriptStatus.NO_MODEL); release(app, r.id) }
-                else -> { store.failed(r.id, TranscriptStatus.FAILED, TranscriptReason.REFUSED); release(app, r.id) }
+                NO_MODEL -> { store.failed(r.id, TranscriptStatus.NO_MODEL); release(app, r.id); back() }
+                else -> { store.failed(r.id, TranscriptStatus.FAILED, TranscriptReason.REFUSED); release(app, r.id); back() }
             }
             changed(); true
         })
         val connection = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
                 val message = Message.obtain(null, TRANSCRIBE).apply {
-                    data = Bundle().apply { putString("id", r.id.toString()); putString("uri", uri.toString()); putString("name", r.name) }
+                    data = Bundle().apply { putString("id", r.id.toString()); putString("uri", uri.toString()); putString("name", Veil.name(r.name)) }
                     replyTo = reply
                 }
                 runCatching { Messenger(service).send(message) }.onFailure { store.failed(r.id, TranscriptStatus.FAILED); changed(); release(app, r.id) }
@@ -82,10 +88,17 @@ object ArkaTranscribe {
         }
         val ok = runCatching { app.bindService(Intent().setComponent(ComponentName(arka, SERVICE)), connection, Context.BIND_AUTO_CREATE) }
             .getOrDefault(false)
-        if (!ok) { store.failed(r.id, TranscriptStatus.NO_ARKA); changed(); return false }
+        if (!ok) { back(); store.failed(r.id, TranscriptStatus.NO_ARKA); changed(); return false }
         synchronized(bound) { bound.put(r.id, connection) }?.let { runCatching { app.unbindService(it) } }
         main.postDelayed({ if (store.gaveUp(r.id, TranscriptReason.NO_ANSWER)) changed(); release(app, r.id) }, WAIT_MS)
         return true
+    }
+
+    /** The text came (or Arka gave up): it can't read that file any more. */
+    fun takeBack(context: Context, id: Long, arka: String) {
+        val library = Library(context.applicationContext)
+        val uri = library.list().firstOrNull { it.id == id }?.let(library::shareUri) ?: return
+        runCatching { context.applicationContext.revokeUriPermission(arka, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }
 
     /** Lets go of Arka once the text came (or after half an hour). */
@@ -96,9 +109,10 @@ object ArkaTranscribe {
 }
 
 /**
- * `content://<Grabadora>.transcripts`: where Arka answers. Only an app with the ACT permission and exactly Grabadora's
- * signature gets in. `transcript_progress` (id, progress), `transcript_done` (id, text, srt or error) and
- * `pending_transcripts` («Rellenado» in Arka: recordings with no text yet, each lent to Arka for reading).
+ * `content://<Grabadora>.transcripts`: where Arka answers. Only Arka itself gets in (its package, with Grabadora's signature,
+ * and the ACT permission). `transcript_progress` (id, progress) and `transcript_done` (id, text, srt or error), only for a
+ * text that was asked for and hasn't come; and `pending_transcripts` («Rellenado» in Arka): it lends nothing, it leaves the
+ * question on the phone and the person decides in Grabadora.
  */
 class TranscriptsProvider : ContentProvider() {
     override fun onCreate() = true
@@ -106,31 +120,26 @@ class TranscriptsProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         val context = context ?: return null
         val caller = callingPackage ?: return null
-        if (context.packageManager.checkSignatures(context.packageName, caller) != PackageManager.SIGNATURE_MATCH) return null
+        if (!HubIpc.isArka(context, caller)) return null
         val store = TranscriptStore(SharedValues(context))
         val id = extras?.getString("id")?.toLongOrNull()
         when (method) {
-            "transcript_progress" -> { id ?: return null; store.progress(id, extras.getFloat("progress")) }
+            "transcript_progress" -> { if (id == null || !store.expects(id)) return null; store.progress(id, extras.getFloat("progress")) }
             "transcript_done" -> {
-                id ?: return null
+                if (id == null || !store.expects(id)) return null
                 val status = Transcripts.status(extras.getString("error"))
                 if (status == TranscriptStatus.DONE) store.done(id, extras.getString("text").orEmpty(), extras.getString("srt"))
                 else store.failed(id, status, Transcripts.reason(extras.getString("error")))
-                ArkaTranscribe.release(context, id)
+                ArkaTranscribe.release(context, id); ArkaTranscribe.takeBack(context, id, caller)
             }
             "pending_transcripts" -> {
-                // «Rellenado» lends audio to Arka without a tap on the phone: only with «Dejar que la IA escuche» on.
-                if (!com.zirakusa.grabadora.data.Settings(SharedValues(context)).aiListen) return Bundle().apply { putParcelableArrayList("recordings", ArrayList<Bundle>()) }
-                val library = Library(context)
-                val list = Transcripts.pending(library.list(), store, extras?.getInt("max", 20)?.coerceIn(1, 50) ?: 20)
-                val out = list.map { r ->
-                    val uri = library.shareUri(r)
-                    runCatching { context.grantUriPermission(caller, uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-                    store.waiting(r.id)
-                    Bundle().apply { putString("id", r.id.toString()); putString("uri", uri.toString()); putString("name", r.name) }
-                }
-                ArkaTranscribe.changed()
-                return Bundle().apply { putParcelableArrayList("recordings", ArrayList(out)) }
+                val nothing = Bundle().apply { putParcelableArrayList("recordings", ArrayList<Bundle>()) }
+                // Like rec_transcribe: with the connection and «Dejar que la IA escuche» on, it only asks.
+                HubIpc.load(context)
+                if (!HubIpc.refresh() || !com.zirakusa.grabadora.data.Settings(SharedValues(context)).aiListen) return nothing
+                val list = Transcripts.pending(Library(context).list(), store, extras?.getInt("max", 20)?.coerceIn(1, 20) ?: 20)
+                if (list.isNotEmpty()) runCatching { AskNotes.propose(context, Ask("", 0, AskKind.TRANSCRIBE, list.map(AskItem::of))) }
+                return nothing
             }
             else -> return null
         }

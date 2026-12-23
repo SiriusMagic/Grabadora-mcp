@@ -88,4 +88,25 @@
     <string name="familia_hub_none">Aún no hay llamadas de Arka.</string>
     <string name="familia_hub_denied">Rechazada</string>
     <string name="familia_hub_status_on">Conectado por IPC</string>
+    <string name="familia_hub_only_you">Solo tú puedes encenderlo, y solo aquí. Arka puede apagarlo, pero no encenderlo ni alargarlo.</string>
+    <string name="familia_hub_how_long">Cuánto dura el permiso</string>
+    <string name="familia_hub_how_long_hint">Al terminar se apaga solo. Si tocas una opción estando encendido, vuelve a contar desde ahora.</string>
+    <string name="familia_hub_until">Se apaga el %1$s</string>
+    <string name="familia_hub_last">Último uso: %1$s</string>
+    <string name="familia_hub_last_never">Arka aún no lo ha usado</string>
+    <string name="familia_hub_off_now">Apagar ahora</string>
+    <string name="familia_hub_why_arka">Se apagó desde Arka.</string>
+    <string name="familia_hub_why_expired">Se apagó porque terminó el tiempo que elegiste.</string>
+    <string name="familia_hub_why_clock">Se apagó porque cambió la hora del teléfono y no se puede saber cuánto tiempo pasó.</string>
+    <string name="familia_hub_why_updated">Se apagó al actualizar: antes Arka podía encenderlo y no terminaba nunca. Si quieres seguir usándolo, enciéndelo tú y elige cuánto dura.</string>
+    <string name="familia_hub_notice">%1$s ya no está conectada con Arka</string>
+    <string name="familia_hub_notice_where">Puedes encenderlo en Ajustes › Conexión IPC con Gateway Hub.</string>
+    <string name="familia_hub_notice_ok">Entendido</string>
+    <string name="familia_hub_ask">Arka quiere conectarse con %1$s</string>
+    <string name="familia_hub_ask_hint">Toca para verlo en Ajustes. Si no lo enciendes tú, no cambia nada.</string>
+    <plurals name="familia_hub_days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
 </resources>

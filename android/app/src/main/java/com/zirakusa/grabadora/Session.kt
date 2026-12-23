@@ -41,6 +41,8 @@ object Session {
     var refused by mutableStateOf<Blocked?>(null)
     /** This recording was asked for by another app (it gets the file back). */
     var forApp by mutableStateOf(false); private set
+    /** The «record sound» request being answered (made by [RecordForAppActivity]): only that one gets the file, never another app's. */
+    var request by mutableStateOf<String?>(null); private set
     /** The file of the last saved recording, for the app that asked for it (never shown, never sent to the AI). */
     var lastSaved by mutableStateOf<String?>(null); private set
     /** When the last recording was saved (wall clock), so the widget says «Guardada» for two seconds. */
@@ -48,7 +50,11 @@ object Session {
 
     val active get() = status != RecStatus.IDLE
 
-    fun begin(name: String, now: Long, forApp: Boolean = false) {
+    /** The person tapped the red button for the app of [id]: what an earlier recording left is no answer for it. */
+    fun expect(id: String) { request = id; ended = null; lastSaved = null }
+
+    fun begin(name: String, now: Long, forApp: Boolean = false, request: String? = null) {
+        this.request = request
         this.name = name; run = Run.start(now); elapsed = 0; levels.clear(); markers = emptyList(); status = RecStatus.RECORDING
         this.forApp = forApp; pausedByFocus = false; ended = null; lastSaved = null; refused = null; interruption = null
     }

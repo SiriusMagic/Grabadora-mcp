@@ -88,4 +88,25 @@
     <string name="familia_hub_none">Ainda não há chamadas do Arka.</string>
     <string name="familia_hub_denied">Recusada</string>
     <string name="familia_hub_status_on">Conectado por IPC</string>
+    <string name="familia_hub_only_you">Só você pode ligá-la, e só aqui. O Arka pode desligá-la, mas não ligá-la nem prolongá-la.</string>
+    <string name="familia_hub_how_long">Quanto dura a permissão</string>
+    <string name="familia_hub_how_long_hint">No fim ela se desliga sozinha. Se tocar numa opção com ela ligada, a contagem recomeça agora.</string>
+    <string name="familia_hub_until">Desliga em %1$s</string>
+    <string name="familia_hub_last">Último uso: %1$s</string>
+    <string name="familia_hub_last_never">O Arka ainda não a usou</string>
+    <string name="familia_hub_off_now">Desligar agora</string>
+    <string name="familia_hub_why_arka">Foi desligada pelo Arka.</string>
+    <string name="familia_hub_why_expired">Desligou porque terminou o tempo que você escolheu.</string>
+    <string name="familia_hub_why_clock">Desligou porque a hora do telefone mudou e não dá para saber quanto tempo passou.</string>
+    <string name="familia_hub_why_updated">Desligou com a atualização: antes o Arka podia ligá-la e ela nunca terminava. Para continuar usando, ligue-a você e escolha quanto dura.</string>
+    <string name="familia_hub_notice">%1$s já não está conectado ao Arka</string>
+    <string name="familia_hub_notice_where">Você pode ligá-la em Ajustes › Conexão IPC com o Gateway Hub.</string>
+    <string name="familia_hub_notice_ok">Entendi</string>
+    <string name="familia_hub_ask">O Arka quer se conectar com %1$s</string>
+    <string name="familia_hub_ask_hint">Toque para ver em Ajustes. Se você não a ligar, nada muda.</string>
+    <plurals name="familia_hub_days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="many">%1$d dias</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
 </resources>

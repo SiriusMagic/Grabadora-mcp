@@ -29,10 +29,11 @@ object Search {
 
     fun sorted(list: List<Recording>) = list.sortedWith(compareByDescending<Recording> { it.date }.thenBy { it.name })
 
-    fun filter(list: List<Recording>, query: String): List<Recording> {
+    /** [name] is what is looked at: for Arka the name as it leaves ([Veil]), so nobody finds out a hidden code by trying. */
+    fun filter(list: List<Recording>, query: String, name: (Recording) -> String = { it.name }): List<Recording> {
         val words = fold(query).split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (words.isEmpty()) return list
-        return list.filter { r -> val name = fold(r.name); words.all { it in name } }
+        return list.filter { r -> val text = fold(name(r)); words.all { it in text } }
     }
 }
 

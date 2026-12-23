@@ -2,6 +2,7 @@ package com.zirakusa.familia
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -11,8 +12,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import com.zirakusa.familia.hub.HubIpc
 import com.zirakusa.familia.ui.FeedbackKind
 import com.zirakusa.familia.ui.FeedbackSheet
+import com.zirakusa.familia.ui.HubNotice
 
 /**
  * The app's colours, handed to the shared screens so they look like the rest of the app. [card] holds groups of
@@ -38,12 +41,14 @@ interface FamiliaQuiet
  */
 @Composable fun FamiliaHost(app: FamiliaApp, colors: FamiliaColors, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    Familia.loadOnce(context) // guarded by its own flag, so it reads the settings only once
+    remember { Familia.loadOnce(context); if (app.mcp) HubIpc.load(context) }
     val density = LocalDensity.current
     val scaled = if (app.letterSize) Density(density.density, density.fontScale * Familia.letterSize) else density
     CompositionLocalProvider(LocalFamiliaApp provides app, LocalFamiliaColors provides colors, LocalDensity provides scaled) {
         content()
         ImmersiveEffect()
+        // The days of Arka's permission go by with the app closed: counted as it opens, and said once if they ended.
+        if (app.mcp) { LaunchedEffect(Unit) { HubIpc.refresh() }; HubNotice() }
         var report by remember { mutableStateOf<List<android.net.Uri>?>(null) }
         val quiet = remember(context) { context.findActivity() is FamiliaQuiet }
         ShakeEffect(Familia.shakeToReport && report == null && !quiet) {

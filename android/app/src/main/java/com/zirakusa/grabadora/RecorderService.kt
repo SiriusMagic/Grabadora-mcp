@@ -32,8 +32,12 @@ import com.zirakusa.grabadora.data.InterruptionEntry
 import com.zirakusa.grabadora.data.InterruptionLog
 import com.zirakusa.grabadora.data.Interruptions
 import com.zirakusa.grabadora.data.Names
+import com.zirakusa.grabadora.data.Origin
 import com.zirakusa.grabadora.data.Reaction
 import com.zirakusa.grabadora.data.Settings
+import com.zirakusa.grabadora.data.ShortTakes
+import com.zirakusa.grabadora.data.StartDoor
+import com.zirakusa.grabadora.data.StopDoor
 import com.zirakusa.grabadora.data.Waveform
 import com.zirakusa.grabadora.data.WidgetLogic
 import com.zirakusa.grabadora.ui.screens.interruptionText
@@ -41,9 +45,10 @@ import java.time.LocalDateTime
 
 /**
  * Records: AAC in .m4a (or AMR in .amr) with the quality of Ajustes, into [Library]. A foreground service of type
- * microphone with its notification (Pausar/Reanudar, Guardar), so it keeps recording with the screen off. Only the
- * person starts it: the red button, the widget, the «Empezar a grabar» shortcut or another app's «record sound» request
- * (always with the person tapping). Never the AI.
+ * microphone with its notification, so it keeps recording with the screen off. Only the person starts it: the red button,
+ * the widget, the panel of the «Empezar a grabar» shortcut or another app's «record sound» request (always with the person
+ * tapping). Never the AI. The notification only opens the panel: with buttons in it, any app allowed to read notifications
+ * could press «Guardar» or «Reanudar». Where each recording was started and stopped is kept with it ([Origin]).
  *
  * Interruptions ([Interruptions], pure): a call or another app taking the microphone saves and stops; a short sound
  * taking the audio pauses and its end resumes; shutdown, a user switch and running out of space save and stop. The
@@ -56,6 +61,7 @@ class RecorderService : Service() {
     private var recorder: MediaRecorder? = null
     private var output: Library.Output? = null
     private var focus: AudioFocusRequest? = null
+    private var origin: Origin? = null
     private var ticks = 0
     private val tick = object : Runnable {
         override fun run() {
@@ -91,12 +97,12 @@ class RecorderService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> start(intent.getStringExtra(EXTRA_NAME), intent.getLongExtra(EXTRA_MAX_BYTES, -1), intent.getBooleanExtra(EXTRA_FOR_APP, false))
+            ACTION_START -> start(intent)
             ACTION_PAUSE -> pause(false)
             ACTION_RESUME -> resume()
             ACTION_MARK -> Session.mark(now())
-            ACTION_STOP -> stop(null)
-            ACTION_TAP -> if (recorder == null) stopIfIdle() else if (WidgetLogic.tapSaves(Session.run.elapsed(now()))) stop(null)
+            ACTION_STOP -> stop(null, StopDoor.entries.firstOrNull { it.key == intent.getStringExtra(EXTRA_DOOR) } ?: StopDoor.APP)
+            ACTION_TAP -> if (recorder == null) stopIfIdle() else if (WidgetLogic.tapSaves(Session.run.elapsed(now()))) stop(null, StopDoor.WIDGET)
             ACTION_DISCARD -> discard()
             else -> stopIfIdle()
         }
@@ -112,13 +118,17 @@ class RecorderService : Service() {
         return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION || (ringing && mode == AudioManager.MODE_RINGTONE)
     }
 
-    private fun start(requested: String?, maxBytes: Long, forApp: Boolean) {
+    private fun start(intent: Intent) {
         if (recorder != null) return
+        val maxBytes = intent.getLongExtra(EXTRA_MAX_BYTES, -1)
+        val request = intent.getStringExtra(EXTRA_REQUEST)
+        // This service isn't exported: only Grabadora writes these.
+        val door = StartDoor.entries.firstOrNull { it.key == intent.getStringExtra(EXTRA_DOOR) } ?: return stopSelf()
         try { foreground() } catch (_: RuntimeException) { stopSelf(); return }   // no microphone permission, or not allowed now
         Interruptions.blocked(inCall(ringing = true), library.freeBytes())?.let { return refuse(it) }
         val settings = Settings(SharedValues(this))
         val format = settings.format
-        val out = runCatching { library.create(Names.clean(requested.orEmpty()) ?: Names.default(LocalDateTime.now()), format) }.getOrNull()
+        val out = runCatching { library.create(Names.default(LocalDateTime.now()), format) }.getOrNull()
             ?: return fail()
         val r = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(this) else @Suppress("DEPRECATION") MediaRecorder()
         try {
@@ -139,14 +149,15 @@ class RecorderService : Service() {
             r.setOnInfoListener { _, what, _ ->
                 if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) handler.post { interrupt(Interruption.SIZE_LIMIT) }
             }
-            r.setOnErrorListener { _, _, _ -> handler.post { stop(null) } }
+            r.setOnErrorListener { _, _, _ -> handler.post { stop(null, StopDoor.SYSTEM) } }
             val descriptor = out.descriptor
             if (descriptor != null) r.setOutputFile(descriptor.fileDescriptor) else r.setOutputFile(out.file)
             r.prepare()
             r.start()
         } catch (_: Exception) { r.release(); library.abandon(out); return fail() }
         recorder = r; output = out; ticks = 0
-        Session.begin(out.name, now(), forApp)
+        origin = Origin(door, System.currentTimeMillis(), app = intent.getStringExtra(EXTRA_APP).orEmpty(), label = intent.getStringExtra(EXTRA_LABEL).orEmpty())
+        Session.begin(out.name, now(), request != null, request)
         watch(true)
         refresh()
         handler.post(tick)
@@ -167,7 +178,7 @@ class RecorderService : Service() {
     private fun interrupt(event: Interruption) {
         if (recorder == null) return
         when (Interruptions.react(event, Session.status == RecStatus.RECORDING, Session.status == RecStatus.PAUSED, Session.pausedByFocus)) {
-            Reaction.SAVE_AND_STOP -> stop(event)
+            Reaction.SAVE_AND_STOP -> stop(event, StopDoor.INTERRUPTION)
             Reaction.PAUSE -> { pause(true); log(event, false); Session.interruption = event }
             Reaction.RESUME -> {
                 resume()
@@ -180,7 +191,7 @@ class RecorderService : Service() {
     private fun log(event: Interruption, saved: Boolean) = InterruptionLog(SharedValues(this)).add(InterruptionEntry(event, System.currentTimeMillis(), saved))
 
     /** «✓», «Guardar» or an interruption: saves what was recorded (under a second nothing is kept). */
-    private fun stop(reason: Interruption?) {
+    private fun stop(reason: Interruption?, door: StopDoor) {
         val r = recorder ?: return finish()
         handler.removeCallbacks(tick)
         watch(false)
@@ -196,8 +207,12 @@ class RecorderService : Service() {
             alert(getString(interruptionText(reason ?: Interruption.TOO_SHORT)))
             return finish()
         }
-        val saved = out != null && ok && runCatching { library.finish(out, elapsed, Session.markers, Session.levels.toFloatArray()) }.isSuccess
+        val from = origin?.copy(stop = door, stoppedAt = System.currentTimeMillis(), why = reason)
+        val id = if (out != null && ok) runCatching { library.finish(out, elapsed, Session.markers, Session.levels.toFloatArray(), from) }.getOrNull() else null
+        val saved = out != null && id != null
         if (!saved && out != null) library.abandon(out)
+        // Before the list reloads: it finds the question already waiting.
+        if (id != null && from != null && ShortTakes.asks(from.start, door, elapsed)) { ShortTakes(SharedValues(this)).add(id); askShort(elapsed) }
         if (saved) Session.finish(Ended.SAVED, (out.uri ?: out.file?.let(::fileUri))?.toString()) else Session.end(false)
         if (reason != null) { log(reason, saved); Session.interruption = reason; alert(getString(interruptionText(reason))) }
         finish()
@@ -234,7 +249,7 @@ class RecorderService : Service() {
         stopSelf()
     }
 
-    override fun onDestroy() { if (recorder != null) stop(null); super.onDestroy() }
+    override fun onDestroy() { if (recorder != null) stop(null, StopDoor.SYSTEM); super.onDestroy() }
 
     /** Starts or stops listening to calls, the audio focus, the microphone and the system while recording. */
     private fun watch(on: Boolean) {
@@ -276,6 +291,18 @@ class RecorderService : Service() {
             .setAutoCancel(true).setContentIntent(open()).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build())
     }
 
+    /** A few seconds with the widget that maybe nobody meant: the notification opens Grabadora, which asks. It has no button that acts. */
+    private fun askShort(elapsed: Long) {
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(NotificationChannel(ALERTS, getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_DEFAULT))
+        val text = getString(R.string.short_notice, (elapsed / 1000).toInt())
+        nm.notify(SHORT, NotificationCompat.Builder(this, ALERTS).setSmallIcon(R.drawable.ic_stat_mic)
+            .setContentTitle(getString(R.string.short_title)).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(PendingIntent.getActivity(this, SHORT, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
+    }
+
     /** Opens the recording panel (over the lock screen too: only the panel, never the list). */
     private fun open() = PendingIntent.getActivity(this, 0, Intent(this, RecordPanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -291,16 +318,11 @@ class RecorderService : Service() {
         }
         return NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_mic)
             .setContentTitle(Session.name.ifEmpty { getString(R.string.app_name) })
-            .setContentText(state)
+            .setContentText(getString(R.string.recording_open, state))
             .setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setContentIntent(open())
             .setCategory(NotificationCompat.CATEGORY_PROGRESS).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setShowWhen(!paused).setUsesChronometer(!paused).setWhen(System.currentTimeMillis() - Session.run.elapsed(now()))
-            .addAction(0, getString(if (paused) R.string.resume else R.string.pause), action(if (paused) ACTION_RESUME else ACTION_PAUSE))
-            .addAction(0, getString(R.string.save), action(ACTION_STOP)).build()
+            .setShowWhen(!paused).setUsesChronometer(!paused).setWhen(System.currentTimeMillis() - Session.run.elapsed(now())).build()
     }
-
-    private fun action(name: String) = PendingIntent.getService(this, name.hashCode(), Intent(this, RecorderService::class.java).setAction(name),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     companion object {
         const val ACTION_START = "com.zirakusa.grabadora.action.START"
@@ -312,22 +334,30 @@ class RecorderService : Service() {
         const val ACTION_TAP = "com.zirakusa.grabadora.action.TAP"
         /** ✕ › «Descartar»: stops without keeping anything. */
         const val ACTION_DISCARD = "com.zirakusa.grabadora.action.DISCARD"
-        const val EXTRA_NAME = "name"
         const val EXTRA_MAX_BYTES = "max_bytes"
-        const val EXTRA_FOR_APP = "for_app"
+        /** Where the tap was: a [StartDoor] or a [StopDoor]. */
+        const val EXTRA_DOOR = "door"
+        /** «Grabar para otra app»: the request, and the app that made it. */
+        const val EXTRA_REQUEST = "request"
+        const val EXTRA_APP = "app"
+        const val EXTRA_LABEL = "label"
         const val CHANNEL = "recording"
         const val ALERTS = "alerts"
         private const val NOTIFICATION = 11
         private const val ALERT = 12
+        const val SHORT = 13
 
         /** From a screen the person is looking at (Android asks that for a microphone service). */
-        fun send(context: Context, action: String) = send(context, Intent(context, RecorderService::class.java).setAction(action))
-
-        fun send(context: Context, intent: Intent) {
-            if (intent.action == ACTION_START) ContextCompat.startForegroundService(context, intent) else context.startService(intent)
+        fun send(context: Context, action: String, door: StopDoor = StopDoor.APP) {
+            context.startService(Intent(context, RecorderService::class.java).setAction(action).putExtra(EXTRA_DOOR, door.key))
         }
 
-        fun startForApp(context: Context, maxBytes: Long?) = send(context, Intent(context, RecorderService::class.java).setAction(ACTION_START)
-            .putExtra(EXTRA_FOR_APP, true).putExtra(EXTRA_MAX_BYTES, maxBytes ?: -1L))
+        fun start(context: Context, door: StartDoor) = start(context, door) {}
+        private fun start(context: Context, door: StartDoor, more: Intent.() -> Unit) =
+            ContextCompat.startForegroundService(context, Intent(context, RecorderService::class.java).setAction(ACTION_START).putExtra(EXTRA_DOOR, door.key).apply(more))
+
+        fun startForApp(context: Context, maxBytes: Long?, request: String, app: String, label: String) = start(context, StartDoor.OTHER_APP) {
+            putExtra(EXTRA_MAX_BYTES, maxBytes ?: -1L); putExtra(EXTRA_REQUEST, request); putExtra(EXTRA_APP, app); putExtra(EXTRA_LABEL, label)
+        }
     }
 }

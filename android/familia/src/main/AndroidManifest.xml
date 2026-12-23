@@ -4,6 +4,10 @@
         <package android:name="com.zirakusa.gatewayhub" />
     </queries>
     <application>
+        <!-- «Conexión IPC con Gateway Hub»: the phone's clock was set, so the days of the permission are counted first. -->
+        <receiver android:name="com.zirakusa.familia.hub.HubClockReceiver" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.TIME_SET" /></intent-filter>
+        </receiver>
         <!-- «Agitar para reportar»: the screenshot of what was on screen, shared only if the person sends the report.
              Its own class, so it never clashes with an app's FileProvider. -->
         <provider android:name="com.zirakusa.familia.ReportFiles" android:authorities="${applicationId}.familia.reports"

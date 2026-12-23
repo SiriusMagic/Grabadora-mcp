@@ -88,4 +88,25 @@
     <string name="familia_hub_none">Aucun appel d\'Arka pour l\'instant.</string>
     <string name="familia_hub_denied">Refusée</string>
     <string name="familia_hub_status_on">Connecté par IPC</string>
+    <string name="familia_hub_only_you">Vous seul pouvez l\'activer, et seulement ici. Arka peut la désactiver, mais ni l\'activer ni la prolonger.</string>
+    <string name="familia_hub_how_long">Durée de l\'autorisation</string>
+    <string name="familia_hub_how_long_hint">Elle se désactive toute seule à la fin. Si vous touchez une option alors qu\'elle est active, le compte repart de maintenant.</string>
+    <string name="familia_hub_until">Se désactive le %1$s</string>
+    <string name="familia_hub_last">Dernière utilisation : %1$s</string>
+    <string name="familia_hub_last_never">Arka ne l\'a pas encore utilisée</string>
+    <string name="familia_hub_off_now">Désactiver maintenant</string>
+    <string name="familia_hub_why_arka">Elle a été désactivée depuis Arka.</string>
+    <string name="familia_hub_why_expired">Elle s\'est désactivée car la durée choisie est terminée.</string>
+    <string name="familia_hub_why_clock">Elle s\'est désactivée car l\'heure du téléphone a changé et on ne peut pas savoir combien de temps a passé.</string>
+    <string name="familia_hub_why_updated">Elle s\'est désactivée avec la mise à jour : avant, Arka pouvait l\'activer et elle ne finissait jamais. Pour continuer, activez-la vous-même et choisissez sa durée.</string>
+    <string name="familia_hub_notice">%1$s n\'est plus connectée à Arka</string>
+    <string name="familia_hub_notice_where">Vous pouvez l\'activer dans Réglages › Connexion IPC avec Gateway Hub.</string>
+    <string name="familia_hub_notice_ok">Compris</string>
+    <string name="familia_hub_ask">Arka veut se connecter à %1$s</string>
+    <string name="familia_hub_ask_hint">Touchez pour voir dans les réglages. Rien ne change si vous ne l\'activez pas.</string>
+    <plurals name="familia_hub_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
 </resources>

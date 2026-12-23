@@ -88,4 +88,25 @@
     <string name="familia_hub_none">Ancora nessuna chiamata da Arka.</string>
     <string name="familia_hub_denied">Rifiutata</string>
     <string name="familia_hub_status_on">Connesso tramite IPC</string>
+    <string name="familia_hub_only_you">Solo tu puoi attivarla, e solo qui. Arka può disattivarla, ma non attivarla né prolungarla.</string>
+    <string name="familia_hub_how_long">Quanto dura il permesso</string>
+    <string name="familia_hub_how_long_hint">Alla fine si disattiva da sola. Se tocchi un\'opzione mentre è attiva, il conto riparte da ora.</string>
+    <string name="familia_hub_until">Si disattiva il %1$s</string>
+    <string name="familia_hub_last">Ultimo uso: %1$s</string>
+    <string name="familia_hub_last_never">Arka non l\'ha ancora usata</string>
+    <string name="familia_hub_off_now">Disattiva ora</string>
+    <string name="familia_hub_why_arka">È stata disattivata da Arka.</string>
+    <string name="familia_hub_why_expired">Si è disattivata perché il tempo scelto è finito.</string>
+    <string name="familia_hub_why_clock">Si è disattivata perché l\'ora del telefono è cambiata e non si può sapere quanto tempo è passato.</string>
+    <string name="familia_hub_why_updated">Si è disattivata con l\'aggiornamento: prima Arka poteva attivarla e non finiva mai. Per continuare a usarla, attivala tu e scegli quanto dura.</string>
+    <string name="familia_hub_notice">%1$s non è più connessa ad Arka</string>
+    <string name="familia_hub_notice_where">Puoi attivarla in Impostazioni › Connessione IPC con Gateway Hub.</string>
+    <string name="familia_hub_notice_ok">Ho capito</string>
+    <string name="familia_hub_ask">Arka vuole connettersi a %1$s</string>
+    <string name="familia_hub_ask_hint">Tocca per vederlo nelle impostazioni. Se non la attivi tu, non cambia nulla.</string>
+    <plurals name="familia_hub_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="many">%1$d giorni</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
 </resources>

@@ -1,14 +1,14 @@
 package com.zirakusa.grabadora.mcp
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import com.zirakusa.grabadora.AskNotes
 import com.zirakusa.grabadora.BuildConfig
 import com.zirakusa.grabadora.Library
+import com.zirakusa.grabadora.data.Ask
 import com.zirakusa.grabadora.data.Recording
 import androidx.core.net.toUri
 
@@ -20,8 +20,6 @@ object McpMode {
     /** «Dejar que la IA escuche las grabaciones» (rec_audio); off until the person turns it on. */
     var aiListen by mutableStateOf(false); private set
     private var settings: com.zirakusa.grabadora.data.Settings? = null
-    /** Called on the main thread after a tool renamed a recording, so the list reloads. */
-    var onChanged: () -> Unit = {}
 
     private var prefs: android.content.SharedPreferences? = null
 
@@ -48,10 +46,9 @@ object McpMode {
 
 }
 
-/** The phone's recordings for the tools, read the same way as the list; a rename shows on the screen at once. */
+/** The phone's recordings for the tools, read the same way as the list; changes are only asked ([AskNotes]). */
 class LiveData(context: Context) : RecorderData {
     private val library = Library(context.applicationContext)
-    private val main = Handler(Looper.getMainLooper())
     private val settings = com.zirakusa.grabadora.data.Settings(com.zirakusa.grabadora.SharedValues(context.applicationContext))
     private val resolver = context.applicationContext.contentResolver
     override fun recordings() = library.list()
@@ -81,14 +78,5 @@ class LiveData(context: Context) : RecorderData {
     private val transcripts = com.zirakusa.grabadora.data.TranscriptStore(com.zirakusa.grabadora.SharedValues(context.applicationContext))
     private val app = context.applicationContext
     override fun transcript(recording: Recording) = transcripts.get(recording.id)
-    override fun transcribe(recording: Recording): com.zirakusa.grabadora.data.TranscriptStatus {
-        val asked = java.util.concurrent.FutureTask { com.zirakusa.grabadora.ArkaTranscribe.request(app, recording, transcripts) }
-        if (Looper.myLooper() == Looper.getMainLooper()) asked.run()
-        else { main.post(asked); runCatching { asked.get(5, java.util.concurrent.TimeUnit.SECONDS) } }   // bind from the main thread
-        return transcripts.get(recording.id).status
-    }
-    override fun rename(recording: Recording, name: String): Recording? {
-        if (!recording.own) return null
-        return runCatching { library.rename(recording, name) }.getOrNull()?.also { main.post { McpMode.onChanged() } }
-    }
+    override fun ask(ask: Ask) = AskNotes.propose(app, ask)
 }

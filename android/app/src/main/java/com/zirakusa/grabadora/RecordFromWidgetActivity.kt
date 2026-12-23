@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import com.zirakusa.grabadora.data.StartDoor
 
 /**
  * The widget's tap: an invisible screen, so Android sees the person starting the microphone (Android 14 asks for that).
@@ -14,9 +15,9 @@ class RecordFromWidgetActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         when {
-            Session.active -> {}
+            Session.active || savedInstanceState != null -> {}   // only a new tap records, never Android bringing this back
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
-                RecorderService.send(this, RecorderService.ACTION_START)
+                RecorderService.start(this, StartDoor.WIDGET)
             else -> startActivity(Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_RECORD).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         finish()

@@ -9,6 +9,7 @@ import android.os.Bundle
 import com.zirakusa.grabadora.data.Clock
 import com.zirakusa.grabadora.data.Recording
 import com.zirakusa.grabadora.data.Search
+import com.zirakusa.grabadora.data.Veil
 
 /** The lines of Grabadora's card in Inicio: recording now, how many there are and the newest. Pure; texts come in. */
 object SummaryLines {
@@ -22,13 +23,13 @@ object SummaryLines {
         }
         val newest = Search.sorted(list).firstOrNull()
         return listOfNotNull(now, list.takeIf { it.isNotEmpty() }?.let { t.count(it.size) },
-            newest?.let { t.last.format(it.name, Clock.duration(it.durationMs)) })
+            newest?.let { t.last.format(Veil.name(it.name), Clock.duration(it.durationMs)) })
     }
 }
 
 /**
  * The family summary (see Inicio's FAMILIA.md): what Inicio shows in its «Hoy» card for Grabadora. Only apps signed
- * by the same developer may ask (Android's signature permission and the caller's signature checked here). Only names
+ * by the same developer may ask (Android's signature permission and the caller's signature checked here). Only names (without codes: [Veil])
  * and lengths: never the audio or where it is.
  */
 class SummaryProvider : ContentProvider() {

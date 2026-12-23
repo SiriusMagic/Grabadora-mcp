@@ -60,6 +60,7 @@ por el micrófono Bluetooth queda como idea, con su propio interruptor. Sin prob
 
 ## Pendiente de comprobar en un teléfono real
 
-Todo lo nuevo de 1.0.0 está probado con pruebas unitarias y de pantalla (Robolectric), **no en un teléfono real**:
+Todo lo nuevo de 1.0.0 y 1.0.1 está probado con pruebas unitarias y de pantalla (Robolectric), **no en un teléfono real**:
 interrupciones, widget, acceso directo (panel listo), marcas en el reproductor, grabar para otra app, reproducción en segundo plano con auriculares, panel sobre
-la pantalla de bloqueo, AMR y la pestaña «Otras grabadoras».
+la pantalla de bloqueo, AMR, la pestaña «Otras grabadoras», la app que pide «grabar sonido» tal como la dice Android, el aviso
+de grabación corta del widget, y las peticiones de Arka con su permiso de 1, 7 o 30 días.

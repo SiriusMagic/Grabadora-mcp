@@ -19,6 +19,7 @@ import com.zirakusa.grabadora.data.KeyValues
 import com.zirakusa.grabadora.data.Source
 import com.zirakusa.grabadora.data.MetaStore
 import com.zirakusa.grabadora.data.Names
+import com.zirakusa.grabadora.data.Origin
 import com.zirakusa.grabadora.data.Recording
 import com.zirakusa.grabadora.data.Search
 import java.io.File
@@ -71,7 +72,8 @@ class Library(private val context: Context) {
                 val source = if (path == Names.FOLDER) Source.OWN else Source.OTHER
                 val duration = c.getLong(3).takeIf { it > 0 } ?: meta.duration(id)
                 list += Recording(id, Names.of(file), file, c.getLong(2) * 1000, duration, c.getLong(4), path.ifEmpty { Names.FOLDER }, meta.markers(id),
-                    ContentUris.withAppendedId(collection(), id).toString(), own = c.getString(5) == context.packageName, source = source)
+                    ContentUris.withAppendedId(collection(), id).toString(), own = c.getString(5) == context.packageName, source = source,
+                    origin = if (source == Source.OWN) meta.origin(id) else null)
             }
         }
         return list
@@ -85,7 +87,7 @@ class Library(private val context: Context) {
     private fun folder(): List<Recording> = dir().listFiles { f -> f.isFile && Names.EXTENSIONS.any { f.name.endsWith(it, true) } }.orEmpty().map { f ->
         val id = idOf(f)
         Recording(id, Names.of(f.name), f.name, f.lastModified(), meta.duration(id).takeIf { it > 0 } ?: probe(f), f.length(), place(),
-            meta.markers(id), Uri.fromFile(f).toString())
+            meta.markers(id), Uri.fromFile(f).toString(), origin = meta.origin(id))
     }
 
     private fun probe(f: File): Long = runCatching {
@@ -105,15 +107,17 @@ class Library(private val context: Context) {
         return Output(uri, null, descriptor, unique)
     }
 
-    /** The recording is complete: it shows in the phone's music folder, with its flags, length and waveform kept. */
-    fun finish(out: Output, durationMs: Long, markers: List<Long>, levels: FloatArray) {
+    /** The recording is complete: it shows in the phone's music folder, with its flags, length, waveform and [origin] kept. Its id. */
+    fun finish(out: Output, durationMs: Long, markers: List<Long>, levels: FloatArray, origin: Origin? = null): Long {
         out.descriptor?.close()
         val id = if (out.uri != null) {
             if (modern) resolver.update(out.uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
             ContentUris.parseId(out.uri)
         } else idOf(out.file!!)
         meta.save(id, durationMs, markers)
+        origin?.let { meta.origin(id, it) }
         Waves.save(context, id, levels)
+        return id
     }
 
     /** Recording failed or was too short: nothing is left behind. */

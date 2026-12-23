@@ -16,7 +16,8 @@ import com.zirakusa.grabadora.data.WidgetLogic
 
 /**
  * The record widget (2×1). A tap starts recording (through [RecordFromWidgetActivity], so Android sees the person's
- * tap); while recording it shows the clock and a tap saves (not in the first second); then «Guardada» for two seconds.
+ * tap); while recording it shows the clock and a tap saves (not in the first second); then «Guardada» for two seconds. Under five
+ * seconds, Grabadora also tells the person and asks whether to keep it ([com.zirakusa.grabadora.data.ShortTakes]).
  * The rule of what it shows is [WidgetLogic] (pure).
  */
 class RecordWidget : AppWidgetProvider() {

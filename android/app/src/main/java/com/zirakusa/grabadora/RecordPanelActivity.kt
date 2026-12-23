@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.zirakusa.familia.Languages
+import com.zirakusa.grabadora.data.StopDoor
 import com.zirakusa.grabadora.ui.screens.LockedPanel
 import com.zirakusa.grabadora.ui.theme.RecTheme
 import com.zirakusa.grabadora.ui.theme.ThemeMode
@@ -32,7 +33,7 @@ class RecordPanelActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             RecTheme(ThemeMode.DARK, Accent.ROJO) {
-                LockedPanel(send = { RecorderService.send(this, it) }, onOpenApp = {
+                LockedPanel(send = { RecorderService.send(this, it, StopDoor.LOCK_SCREEN) }, onOpenApp = {
                     keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
                         override fun onDismissSucceeded() = openApp()
                     })

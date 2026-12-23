@@ -2,7 +2,7 @@
 - {app} creates no accounts, shows no ads and includes no trackers or analytics.
 - Your data and settings stay on the phone, in the app's private storage, and are left out of backups. They are deleted when you uninstall the app or clear its data in Android's settings.
 - We do not sell or share personal information.
-[mcp] - MCP mode (off by default): only if you turn it on in Arka can the assistants you give a token look at or use {app}, within the permissions you gave them. With the public link, requests go through the family relay (Cloudflare), which forwards them without keeping their content.
+[mcp] - MCP mode (off by default): only if you turn it on yourself can the assistants you give a token look at or use {app}, within the permissions you gave them. With the public link, requests go through the family relay (Cloudflare), which forwards them without keeping their content.
 - Feedback and suggestions: {app} prepares the report and you choose which app sends it. With "Shake to report" a screenshot is kept in the app's temporary storage; it only leaves the phone if you share it.
 - Links such as "Rate us" open your browser on a third-party site, with its own policy.
 

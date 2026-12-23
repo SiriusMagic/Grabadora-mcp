@@ -21,11 +21,16 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import com.zirakusa.familia.hub.HubAsk
+import com.zirakusa.familia.hub.HubIpc
+import com.zirakusa.grabadora.data.AskKind
 import com.zirakusa.grabadora.data.Names
 import com.zirakusa.grabadora.data.Recording
 import com.zirakusa.grabadora.data.Transcripts
 import com.zirakusa.grabadora.mcp.McpMode
 import com.zirakusa.grabadora.ui.AppActions
+import com.zirakusa.grabadora.ui.AskEnd
+import com.zirakusa.grabadora.ui.Asked
 import com.zirakusa.grabadora.ui.GrabadoraApp
 import com.zirakusa.grabadora.ui.Notice
 import com.zirakusa.grabadora.ui.Page
@@ -50,7 +55,7 @@ class MainActivity : ComponentActivity() {
     private var retry: (() -> Unit)? = null
 
     private val mic = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        if (result[Manifest.permission.RECORD_AUDIO] == true) RecorderService.send(this, RecorderService.ACTION_START)
+        if (result[Manifest.permission.RECORD_AUDIO] == true) RecorderService.start(this, state.door)
         else state.notice = Notice.MIC_DENIED
     }
     private val readAudio = registerForActivityResult(ActivityResultContracts.RequestPermission()) { state.olderAllowed = it; reload() }
@@ -65,8 +70,10 @@ class MainActivity : ComponentActivity() {
         AppIcon.load(this)
         enableEdgeToEdge()
         state = RecState(SharedValues(this))
-        McpMode.onChanged = ::reload
         McpMode.load(this)
+        HubIpc.load(this)
+        state.asks.onDecided = { AskNotes.cancel(this, it) }
+        state.asks.onEnd = { Toast.makeText(this, askText(it), Toast.LENGTH_LONG).show() }
         val actions = AppActions(record = ::record, allowMic = ::askMic,
             pause = { RecorderService.send(this, RecorderService.ACTION_PAUSE) }, resume = { RecorderService.send(this, RecorderService.ACTION_RESUME) },
             mark = { RecorderService.send(this, RecorderService.ACTION_MARK) }, done = { RecorderService.send(this, RecorderService.ACTION_STOP) },
@@ -75,7 +82,7 @@ class MainActivity : ComponentActivity() {
             marks = { r, list -> state.setMarkers(r, list); com.zirakusa.grabadora.data.MetaStore(SharedValues(this)).save(r.id, r.durationMs, list) }, seek = { PlayerHub.seek(it) },
             speed = { PlayerHub.changeSpeed(it) }, share = ::share, rename = ::rename, delete = ::delete, older = { readAudio.launch(READ_AUDIO) },
             openArka = ::openArka, copy = ::copyText, transcribe = { ArkaTranscribe.request(this, it) }, toNotes = ::toNotes,
-            reload = ::reload, leave = ::finish)
+            answer = ::answer, shortTake = ::shortTake, reload = ::reload, leave = ::finish)
         setContent {
             RecTheme(state.themeMode, state.accent) {
                 val light = RecColors.isLight
@@ -96,6 +103,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        HubIpc.refresh()
         state.olderAllowed = granted(READ_AUDIO)
         reload()
     }
@@ -103,7 +111,13 @@ class MainActivity : ComponentActivity() {
     /** The launcher shortcut «Empezar a grabar», the widget without the microphone allowed, the playback notification. */
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
+    /**
+     * This screen is exported: any app can open it, with anything inside. So nothing that arrives here records, stops,
+     * deletes, answers or switches anything on; it only chooses what the person sees.
+     */
     private fun handle(intent: Intent?) {
+        intent?.getStringExtra(ASK)?.let { id -> intent.removeExtra(ASK); review(id); return }
+        if (HubAsk.opens(intent)) { intent?.removeExtra(HubAsk.OPEN); state.openHub = true; state.page = Page.SETTINGS; return }
         when (intent?.action) {
             // Any app can send this (the activity is exported, extras can be faked): it never starts the microphone. It
             // opens the panel ready to record; recording starts only when the person taps the big button.
@@ -111,6 +125,30 @@ class MainActivity : ComponentActivity() {
             ACTION_OPEN_PLAYER -> PlayerHub.current?.let { r -> state.open(r); opened(r) }
         }
         intent?.action = null
+    }
+
+    private fun review(id: String) { lifecycleScope.launch { state.asks.review(id, withContext(Dispatchers.IO) { library.list() }) } }
+
+    /** The person read what the AI asked and answered in the app. */
+    private fun answer(asked: Asked, yes: Boolean) {
+        lifecycleScope.launch {
+            state.asks.decide(asked, yes, if (yes) withContext(Dispatchers.IO) { library.list() } else emptyList()) {
+                if (it.ask.kind == AskKind.RENAME) { library.rename(it.recordings.single(), it.name); true }
+                else it.recordings.map { r -> ArkaTranscribe.request(this@MainActivity, r) }.all { ok -> ok }
+            }
+            if (yes) reload()
+        }
+    }
+
+    private fun askText(end: AskEnd) = when (end) {
+        AskEnd.GONE -> R.string.ask_gone; AskEnd.CHANGED -> R.string.ask_changed; AskEnd.RENAMED -> R.string.ask_renamed
+        AskEnd.ASKED -> R.string.ask_asked; AskEnd.FAILED -> R.string.ask_failed
+    }
+
+    /** «Conservar» or «Descartar» a few seconds recorded with the widget; its notification goes once none is left. */
+    private fun shortTake(r: Recording, keep: Boolean) {
+        if (state.shortTake == null) getSystemService(android.app.NotificationManager::class.java)?.cancel(RecorderService.SHORT)
+        if (!keep) delete(listOf(r))
     }
 
     /** The screen follows the one player (it keeps playing in the background; the headset may move to another one). */
@@ -137,7 +175,7 @@ class MainActivity : ComponentActivity() {
     private fun record() {
         if (Session.active) return
         state.notice = null
-        if (granted(Manifest.permission.RECORD_AUDIO)) RecorderService.send(this, RecorderService.ACTION_START) else state.askMic = true
+        if (granted(Manifest.permission.RECORD_AUDIO)) RecorderService.start(this, state.door) else state.askMic = true
     }
 
     /** The microphone, and on Android 13+ the notification that shows the recording (so it can be stopped from there). */
@@ -201,7 +239,6 @@ class MainActivity : ComponentActivity() {
 
     private fun ask(sender: IntentSender, then: () -> Unit) { retry = then; consent.launch(IntentSenderRequest.Builder(sender).build()) }
 
-    /** «Modo MCP» in Ajustes: it is turned on, allowed on the phone and given tokens in Arka, so this opens Arka. */
     private fun copyText(text: String) {
         getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(getString(R.string.transcript_title), text))
         if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.transcript_copied, Toast.LENGTH_SHORT).show()
@@ -224,6 +261,8 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        /** What the AI asked, to read and decide ([com.zirakusa.grabadora.data.Requests]). */
+        const val ASK = "ask"
         /** «Empezar a grabar» (launcher shortcut; the widget when the microphone must be asked first): opens the ready panel. */
         const val ACTION_RECORD = "com.zirakusa.grabadora.action.RECORD"
         /** The playback notification: back to the player. */

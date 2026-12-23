@@ -8,7 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import com.zirakusa.familia.hub.HubIpc
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.onView
@@ -90,6 +93,36 @@ class ScreenshotsTest {
     @Test fun about() = page(FamiliaPage.ABOUT, "sobre")
     @Test fun privacy() = page(FamiliaPage.PRIVACY, "privacidad")
     @Test fun licenses() = page(FamiliaPage.LICENSES, "licencias")
+
+    /** The person switches it on here, chooses for how long and turns it off at once; when it ends by itself the app says why, once. */
+    @Test fun hub() {
+        HubIpc.load(org.robolectric.RuntimeEnvironment.getApplication()); HubIpc.enable(false)
+        show { FamiliaPageScreen(FamiliaPage.HUB, {}) {} }
+        compose.onNodeWithText("Solo tú puedes encenderlo", substring = true).assertExists()
+        shot("familia_hub_apagado")
+        compose.onNodeWithText("30 días").performClick(); compose.waitForIdle()
+        assert(!HubIpc.enabled)
+        compose.onNode(hasClickAction() and hasText("Conexión IPC con Gateway Hub")).performClick(); compose.waitForIdle()
+        assert(HubIpc.enabled && HubIpc.grant!!.days == 30)
+        compose.onNodeWithText("Se apaga el", substring = true).assertExists()
+        shot("familia_hub_encendido")
+        compose.onNodeWithText("1 día").performClick(); compose.waitForIdle()
+        assert(HubIpc.grant!!.days == 1)
+        compose.onNodeWithText("Apagar ahora").performClick(); compose.waitForIdle()
+        assert(!HubIpc.enabled); compose.onNodeWithText("Apagar ahora").assertDoesNotExist()
+    }
+
+    @Test fun hubSaysOnceWhyItWentOff() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        HubIpc.load(context); HubIpc.enable(true)
+        android.provider.Settings.Global.putInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0)
+        assert(!HubIpc.clockSet())
+        show { Column {} }
+        compose.onNodeWithText("cambió la hora del teléfono", substring = true).assertExists()
+        compose.onNodeWithText("Entendido").performClick(); compose.waitForIdle()
+        compose.onNodeWithText("Entendido").assertDoesNotExist()
+        assert(HubIpc.notice == null)
+    }
 
     @Test fun immersiveSwitchTurnsItOn() {
         show { FamiliaPageScreen(FamiliaPage.IMMERSIVE, {}) {} }

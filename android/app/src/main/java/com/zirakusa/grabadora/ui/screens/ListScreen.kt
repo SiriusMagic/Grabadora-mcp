@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.zirakusa.grabadora.R
 import com.zirakusa.grabadora.Session
 import com.zirakusa.grabadora.data.Recording
+import com.zirakusa.grabadora.data.StartDoor
 import com.zirakusa.grabadora.ui.AppActions
 import com.zirakusa.grabadora.ui.Notice
 import com.zirakusa.grabadora.ui.Page
@@ -95,7 +96,7 @@ import com.zirakusa.familia.ui.FamiliaSkeletonList
             if (state.selection.on) SelectionBar(state, actions)
         }
         if (!state.selection.on) NoticeLine(state, Modifier.align(Alignment.BottomCenter))
-        if (!state.selection.on && !Session.active && !state.ready) RecordCapsule(Modifier.align(Alignment.BottomCenter), actions.record)
+        if (!state.selection.on && !Session.active && !state.ready) RecordCapsule(Modifier.align(Alignment.BottomCenter)) { state.door = StartDoor.APP; actions.record() }
         ActionDialogs(state, actions)
     }
 }

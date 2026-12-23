@@ -36,7 +36,7 @@ class Settings(private val kv: KeyValues) {
 
 /**
  * What Android does not keep for a recording: its flags and the length measured while recording (MediaStore fills
- * its own a little later). Keyed by the recording's id.
+ * its own a little later), and where it was started and stopped ([Origin]). Keyed by the recording's id.
  */
 class MetaStore(private val kv: KeyValues) {
     fun markers(id: Long) = Markers.parse(kv.get("m_$id"))
@@ -45,9 +45,11 @@ class MetaStore(private val kv: KeyValues) {
         kv.put("d_$id", durationMs.toString())
         kv.put("m_$id", Markers.serialize(markers).ifEmpty { null })
     }
+    fun origin(id: Long) = Origin.read(kv.get("o_$id"))
+    fun origin(id: Long, origin: Origin) = kv.put("o_$id", origin.write())
     fun move(from: Long, to: Long) {
         if (from == to) return
-        save(to, duration(from), markers(from)); forget(from)
+        save(to, duration(from), markers(from)); kv.put("o_$to", kv.get("o_$from")); forget(from)
     }
-    fun forget(id: Long) { kv.put("m_$id", null); kv.put("d_$id", null) }
+    fun forget(id: Long) { kv.put("m_$id", null); kv.put("d_$id", null); kv.put("o_$id", null) }
 }

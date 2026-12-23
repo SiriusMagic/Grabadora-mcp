@@ -98,14 +98,17 @@ import com.zirakusa.familia.ui.FamiliaFieldError
         }
     }
 
-/** A rounded dialog with a title, its content and the buttons (cancel on the left, the action on the right). */
+/**
+ * A rounded dialog with a title, its content and the buttons (cancel on the left, the action on the right). [refuse]: another
+ * name for the left one, when saying no is an answer ([onRefuse]) and not just closing.
+ */
 @Composable fun Sheet(title: String, onCancel: () -> Unit, action: String?, actionColor: Color = RecColors.AccentText, onAction: () -> Unit = {},
-    content: @Composable ColumnScope.() -> Unit) = Dialog(onCancel) {
+    refuse: String? = null, onRefuse: () -> Unit = onCancel, content: @Composable ColumnScope.() -> Unit) = Dialog(onCancel) {
     Column(Modifier.clip(RoundedCornerShape(28.dp)).background(RecColors.Card).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(title, Modifier.align(Alignment.CenterHorizontally), fontSize = 20.sp, textAlign = TextAlign.Center)
         content()
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextButton(onCancel, Modifier.weight(1f)) { Text(stringResource(if (action == null) R.string.close else R.string.cancel), color = RecColors.Text) }
+            TextButton(onRefuse, Modifier.weight(1f)) { Text(refuse ?: stringResource(if (action == null) R.string.close else R.string.cancel), color = RecColors.Text) }
             if (action != null) TextButton(onAction, Modifier.weight(1f)) { Text(action, color = actionColor, fontWeight = FontWeight.SemiBold) }
         }
     }

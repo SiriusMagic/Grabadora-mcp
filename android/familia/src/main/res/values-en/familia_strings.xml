@@ -88,4 +88,24 @@
     <string name="familia_hub_none">No calls from Arka yet.</string>
     <string name="familia_hub_denied">Refused</string>
     <string name="familia_hub_status_on">Connected over IPC</string>
+    <string name="familia_hub_only_you">Only you can turn it on, and only here. Arka can turn it off, but not on, nor make it last longer.</string>
+    <string name="familia_hub_how_long">How long it lasts</string>
+    <string name="familia_hub_how_long_hint">It turns itself off at the end. If you tap an option while it is on, it starts counting again from now.</string>
+    <string name="familia_hub_until">Turns off on %1$s</string>
+    <string name="familia_hub_last">Last used: %1$s</string>
+    <string name="familia_hub_last_never">Arka hasn\'t used it yet</string>
+    <string name="familia_hub_off_now">Turn off now</string>
+    <string name="familia_hub_why_arka">It was turned off from Arka.</string>
+    <string name="familia_hub_why_expired">It turned off because the time you chose is over.</string>
+    <string name="familia_hub_why_clock">It turned off because the phone\'s clock changed and there is no way to know how much time went by.</string>
+    <string name="familia_hub_why_updated">It turned off with the update: before, Arka could turn it on and it never ended. To keep using it, turn it on yourself and choose how long.</string>
+    <string name="familia_hub_notice">%1$s is no longer connected to Arka</string>
+    <string name="familia_hub_notice_where">You can turn it on in Settings › IPC connection with Gateway Hub.</string>
+    <string name="familia_hub_notice_ok">Got it</string>
+    <string name="familia_hub_ask">Arka wants to connect to %1$s</string>
+    <string name="familia_hub_ask_hint">Tap to see it in Settings. Nothing changes unless you turn it on.</string>
+    <plurals name="familia_hub_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>

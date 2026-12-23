@@ -16,6 +16,8 @@ import com.zirakusa.grabadora.data.Recording
 import com.zirakusa.grabadora.data.Search
 import com.zirakusa.grabadora.data.Selection
 import com.zirakusa.grabadora.data.Settings
+import com.zirakusa.grabadora.data.ShortTakes
+import com.zirakusa.grabadora.data.StartDoor
 import com.zirakusa.grabadora.data.TranscriptInfo
 import com.zirakusa.grabadora.data.TranscriptStore
 import com.zirakusa.grabadora.ui.theme.Accent
@@ -45,6 +47,19 @@ class RecState(values: KeyValues, val zone: ZoneId = ZoneId.systemDefault()) {
     var askDeleteToNotes by mutableStateOf(false)
 
     fun transcript(id: Long): TranscriptInfo = transcriptsVersion.let { transcripts.get(id) }
+
+    /** What the AI asked, to read and decide here. */
+    val asks = AskDesk(values)
+    private val shorts = ShortTakes(values)
+    /** A few seconds recorded with the widget, waiting for «Conservar» or «Descartar». */
+    var shortTake by mutableStateOf<Recording?>(null); private set
+    fun endShort(id: Long) { shorts.done(id); shortTake = pendingShort() }
+    private fun pendingShort() = shorts.all().firstNotNullOfOrNull { id -> recordings.firstOrNull { it.id == id } }
+
+    /** Ajustes opens on «Conexión IPC con Gateway Hub» (from the notification Arka's request leaves). */
+    var openHub by mutableStateOf(false)
+    /** Which red button was tapped last (it is kept with the recording: [com.zirakusa.grabadora.data.Origin]). */
+    var door = StartDoor.APP
 
     var page by mutableStateOf(Page.LIST)
     var recordings by mutableStateOf(emptyList<Recording>()); private set
@@ -97,6 +112,7 @@ class RecState(values: KeyValues, val zone: ZoneId = ZoneId.systemDefault()) {
     fun show(list: List<Recording>) {
         recordings = Search.sorted(list); loaded = true; loadFailed = false
         selection = selection.keep(recordings)
+        shortTake = pendingShort()
         if (expanded != null && recordings.none { it.id == expanded }) expanded = null
         current = current?.let { c -> recordings.firstOrNull { it.id == c.id } ?: recordings.firstOrNull { it.uri == c.uri } ?: c }
     }

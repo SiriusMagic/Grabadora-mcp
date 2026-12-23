@@ -32,6 +32,9 @@ class TranscriptStore(private val kv: KeyValues, private val now: () -> Long = S
             TranscriptReason.entries.firstOrNull { it.name == kv.get("tr_$id") })
     }
 
+    /** Arka may write here: the person asked for this text and it hasn't come yet. Nobody can put words in any other recording. */
+    fun expects(id: Long) = (kv.get("ts_$id") ?: TranscriptStatus.NONE.name).let { it != TranscriptStatus.NONE.name && it != TranscriptStatus.DONE.name }
+
     fun srt(id: Long): String? = kv.get("tsrt_$id")
 
     fun waiting(id: Long) { kv.put("ts_$id", TranscriptStatus.WAITING.name); kv.put("tp_$id", null); kv.put("tr_$id", null); kv.put("tw_$id", now().toString()) }

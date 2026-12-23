@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Long press on the icon: «Empezar a grabar» opens Grabadora and starts recording (the person's own tap). -->
+<!-- Long press on the icon: «Empezar a grabar» opens the panel ready to record; the red button starts. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut android:shortcutId="record" android:enabled="true" android:icon="@drawable/ic_shortcut_record"
         android:shortcutShortLabel="@string/record" android:shortcutLongLabel="@string/shortcut_record_long">

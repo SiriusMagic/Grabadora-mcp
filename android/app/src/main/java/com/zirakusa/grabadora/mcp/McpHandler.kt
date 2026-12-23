@@ -34,9 +34,10 @@ class McpHandler(private val data: RecorderData, private val version: String, pr
                 .put("serverInfo", JSONObject().put("name", "grabadora").put("title", "Grabadora").put("version", version))
                 .put("instructions", "The phone's sound recorder (Grabadora). rec_list lists the recordings (name, date, length, flags; " +
                     "optional search), rec_get gives one recording's details and its flags, rec_status says whether it is recording now " +
-                    "and why the last recordings stopped (calls, other apps…). The AI can " +
-                    "also rename a recording (rec_rename). The AI never records, never hears the audio and cannot delete: deleting " +
-                    "is only done by the person on the phone. Errors carry a code (structuredContent.error.code).")
+                    "and why the last recordings stopped (calls, other apps…). rec_rename and rec_transcribe only ask: the person reads it in " +
+                    "Grabadora and confirms there, so never say it is done. rec_audio only answers while the person lets the AI listen. " +
+                    "The AI never records and cannot stop, share or delete: that " +
+                    "is only done by the person on the phone. Codes, cards and accounts in names and transcripts come as ••••••. Errors carry a code (structuredContent.error.code).")
             "ping" -> JSONObject()
             "tools/list" -> JSONObject().put("tools", JSONArray(RecTools.available(access).map {
                 JSONObject().put("name", it.name).put("description", it.description).put("inputSchema", it.schema)

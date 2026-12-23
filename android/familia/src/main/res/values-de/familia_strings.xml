@@ -88,4 +88,24 @@
     <string name="familia_hub_none">Noch keine Aufrufe von Arka.</string>
     <string name="familia_hub_denied">Abgelehnt</string>
     <string name="familia_hub_status_on">Über IPC verbunden</string>
+    <string name="familia_hub_only_you">Nur du kannst sie einschalten, und nur hier. Arka kann sie ausschalten, aber weder einschalten noch verlängern.</string>
+    <string name="familia_hub_how_long">Wie lange sie gilt</string>
+    <string name="familia_hub_how_long_hint">Am Ende schaltet sie sich selbst aus. Wenn du bei eingeschalteter Verbindung eine Option antippst, beginnt die Zeit neu.</string>
+    <string name="familia_hub_until">Schaltet sich am %1$s aus</string>
+    <string name="familia_hub_last">Zuletzt genutzt: %1$s</string>
+    <string name="familia_hub_last_never">Arka hat sie noch nicht genutzt</string>
+    <string name="familia_hub_off_now">Jetzt ausschalten</string>
+    <string name="familia_hub_why_arka">Sie wurde von Arka aus ausgeschaltet.</string>
+    <string name="familia_hub_why_expired">Sie hat sich ausgeschaltet, weil die gewählte Zeit abgelaufen ist.</string>
+    <string name="familia_hub_why_clock">Sie hat sich ausgeschaltet, weil die Uhr des Telefons geändert wurde und nicht feststeht, wie viel Zeit vergangen ist.</string>
+    <string name="familia_hub_why_updated">Sie wurde beim Update ausgeschaltet: Früher konnte Arka sie einschalten und sie endete nie. Schalte sie selbst ein und wähle die Dauer, wenn du sie weiter nutzen willst.</string>
+    <string name="familia_hub_notice">%1$s ist nicht mehr mit Arka verbunden</string>
+    <string name="familia_hub_notice_where">Du kannst sie unter Einstellungen › IPC-Verbindung mit Gateway Hub einschalten.</string>
+    <string name="familia_hub_notice_ok">Verstanden</string>
+    <string name="familia_hub_ask">Arka möchte sich mit %1$s verbinden</string>
+    <string name="familia_hub_ask_hint">Tippe, um es in den Einstellungen zu sehen. Ohne dein Einschalten ändert sich nichts.</string>
+    <plurals name="familia_hub_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
 </resources>

@@ -17,11 +17,14 @@ import androidx.compose.ui.unit.sp
 import com.zirakusa.grabadora.R
 import com.zirakusa.grabadora.Session
 import com.zirakusa.grabadora.data.Recording
+import com.zirakusa.grabadora.data.StartDoor
+import com.zirakusa.grabadora.ui.screens.AskDialog
 import com.zirakusa.grabadora.ui.screens.ListScreen
 import com.zirakusa.grabadora.ui.screens.PlayerScreen
 import com.zirakusa.grabadora.ui.screens.ReadyPanel
 import com.zirakusa.grabadora.ui.screens.RecordSheet
 import com.zirakusa.grabadora.ui.screens.SettingsScreen
+import com.zirakusa.grabadora.ui.screens.ShortTakeDialog
 import com.zirakusa.grabadora.ui.screens.Sheet
 import com.zirakusa.grabadora.ui.theme.RecColors
 
@@ -57,6 +60,10 @@ class AppActions(
     /** «Enviar a Notas»; with true, «Borrar y enviar a Notas» (already confirmed): the note first, then the trash. */
     val toNotes: (Recording, Boolean) -> Unit = { _, _ -> },
     val openArka: () -> Unit = {},
+    /** The answer to what the AI asked, as it was on the screen. */
+    val answer: (Asked, Boolean) -> Unit = { _, _ -> },
+    /** «Conservar» (true) or «Descartar» for a few seconds recorded with the widget. */
+    val shortTake: (Recording, Boolean) -> Unit = { _, _ -> },
     /** Reads the list again («Reintentar» when it could not be read)… */
     val reload: () -> Unit = {},
     /** …or leaves Grabadora («Volver»). */
@@ -74,10 +81,12 @@ class AppActions(
         // The record capsule grows into the recording panel.
         AnimatedVisibility(Session.active, enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom)) { RecordSheet(actions) }
-        if (state.ready && !Session.active) ReadyPanel({ state.ready = false; actions.record() }) { state.ready = false }
+        if (state.ready && !Session.active) ReadyPanel({ state.ready = false; state.door = StartDoor.READY_PANEL; actions.record() }) { state.ready = false }
         if (state.askMic) Sheet(stringResource(R.string.mic_title), { state.askMic = false }, stringResource(R.string.mic_continue),
             onAction = { state.askMic = false; actions.allowMic() }) {
             Text(stringResource(R.string.mic_text), color = RecColors.Text, fontSize = 15.sp)
         }
+        if (state.asks.shown != null) AskDialog(state, actions) else if (!Session.active) ShortTakeDialog(state, actions)
+        HubTold()
     }
 }

@@ -1,8 +1,14 @@
 package com.zirakusa.grabadora.mcp
 
+import com.zirakusa.grabadora.data.Ask
+import com.zirakusa.grabadora.data.AskItem
+import com.zirakusa.grabadora.data.AskKind
 import com.zirakusa.grabadora.data.Audio
 import com.zirakusa.grabadora.data.Clock
 import com.zirakusa.grabadora.data.Names
+import com.zirakusa.grabadora.data.Origin
+import com.zirakusa.grabadora.data.StartDoor
+import com.zirakusa.grabadora.data.Veil
 import com.zirakusa.grabadora.data.Recording
 import com.zirakusa.grabadora.data.InterruptionLog
 import com.zirakusa.grabadora.data.RecorderStatus
@@ -21,8 +27,8 @@ import java.time.temporal.ChronoUnit
  */
 interface RecorderData {
     fun recordings(): List<Recording>
-    /** Gives [recording] the (already clean and unique) [name]; null when only the person on the phone may (not ours). */
-    fun rename(recording: Recording, name: String): Recording?
+    /** Keeps [ask] and tells the person, who decides in Grabadora; false when the phone can't tell them. The tools change nothing. */
+    fun ask(ask: Ask): Boolean = false
     fun zone(): ZoneId = ZoneId.systemDefault()
     /** Ajustes › «Dejar que la IA escuche las grabaciones». */
     fun aiListen(): Boolean = false
@@ -30,8 +36,6 @@ interface RecorderData {
     fun read(recording: Recording, offset: Long, max: Int): ByteArray? = null
     /** The text Arka wrote for [recording] (or how far it got). */
     fun transcript(recording: Recording): TranscriptInfo = TranscriptInfo(TranscriptStatus.NONE)
-    /** Asks Arka to write [recording] down; the answer comes later (WAITING), or why it can't (NO_ARKA, NO_MODEL). */
-    fun transcribe(recording: Recording): TranscriptStatus = TranscriptStatus.NO_ARKA
     /** The recorder now (recording or not, its clock), the format of Ajustes and the last interruptions. */
     fun status(): RecorderStatus = RecorderStatus()
 }
@@ -40,9 +44,10 @@ interface RecorderData {
 class ToolFailure(val code: String, message: String) : Exception(message)
 
 /**
- * Grabadora's MCP tools: list the recordings, read one with its flags and its transcript; with a read-and-write token
- * also rename one, read its audio or ask Arka to write it down.
- * There is no tool to record, to listen or to delete, and there never will be: recording and deleting are only done
+ * Grabadora's MCP tools: list the recordings, read one with its flags, who started it and its transcript; with write access
+ * also read its audio (only with the person's switch) and propose a new name or a transcription, which the person confirms
+ * inside Grabadora. Names and texts leave without codes ([Veil]).
+ * There is no tool to record, to stop, to share or to delete, and there never will be: recording and deleting are only done
  * by the person on the phone. Arguments are checked one by one; nothing is ever run as code.
  */
 object RecTools {
@@ -52,6 +57,8 @@ object RecTools {
     const val LIMIT_MAX = 500
     /** rec_audio's part size: small enough for one relay message and the hub's bridge, even as base64. */
     const val PART_BYTES = Audio.PART
+
+    private const val ONLY_ASKS = "Nothing changes until the person reads it in Grabadora and confirms there: say it is waiting, never that it is done."
 
     private fun schema(required: List<String>, vararg props: Pair<String, JSONObject>) = JSONObject()
         .put("type", "object").put("properties", JSONObject().apply { props.forEach { (k, v) -> put(k, v) } })
@@ -64,9 +71,11 @@ object RecTools {
             "h:mm:ss), size (bytes and «3,20 MB») and how many flags it has. The audio itself only through rec_audio.", false,
             schema(emptyList(), "query" to prop("string", "Only names with all these words (accents and case do not matter)."),
                 "limit" to prop("integer", "At most this many (1–$LIMIT_MAX, default $LIMIT)."))),
-        Tool("rec_get", "One recording's details: file name, size, date, length and its flags (seconds from the start).",
+        Tool("rec_get", "One recording's details: file name, size, date, length, its flags (seconds from the start) and origin: " +
+            "who started and stopped it (started_by app, ready_panel, widget or other_app with that app's package; stopped_by app, lock_screen, widget, " +
+            "other_app, interruption or system) with the times; null if it is not known (before 1.0.1). Always a tap of the person, never the AI.",
             false, schema(listOf("id"), id)),
-        Tool("rec_rename", "Renames a recording (the file keeps its .m4a or .amr ending). If another one has that name, «(2)» is added.",
+        Tool("rec_rename", "Asks the person to rename a recording (the file keeps its .m4a or .amr ending; if another one has that name, «(2)» is added). " + ONLY_ASKS,
             true, schema(listOf("id", "name"), id, "name" to prop("string", "The new name, up to ${Names.MAX} characters."))),
         Tool("rec_audio", "The audio of one recording, so it can be transcribed: its date and time, length and size, and the file " +
             "(.m4a AAC or .amr, mime_type says which) as base64 in parts (join parts 1…parts in order). Only if the person allowed it in Grabadora › Ajustes; " +
@@ -79,9 +88,9 @@ object RecTools {
             "taking the microphone, another sound, shutdown, low space, a size limit, under a second): why a recording stopped. " +
             "Read only: the AI can never start, stop or discard a recording.", false,
             schema(emptyList(), "interruptions" to prop("integer", "How many of the last interruptions (0–${InterruptionLog.MAX}, default 5)."))),
-        Tool("rec_transcribe", "Asks Arka to write one recording down on the phone (no internet). It takes a while: read the " +
-            "result later with rec_transcript. Only if the person allowed it in Grabadora › Ajustes («Dejar que la IA escuche las " +
-            "grabaciones»); otherwise NOT_ALLOWED. NO_ARKA if Arka is not installed.", true, schema(listOf("id"), id)),
+        Tool("rec_transcribe", "Asks the person to let Arka write one recording down on the phone (no internet). It takes a while: read the " +
+            "result later with rec_transcript. " + ONLY_ASKS + " Only if the person allowed it in Grabadora › Ajustes («Dejar que la IA escuche las " +
+            "grabaciones»); otherwise NOT_ALLOWED.", true, schema(listOf("id"), id)),
     )
 
     fun available(access: Access) = tools.filter { !it.write || access == Access.WRITE }
@@ -105,11 +114,7 @@ object RecTools {
                 if (!data.aiListen()) throw notAllowed()
                 val current = data.transcript(r)
                 if (current.status == TranscriptStatus.DONE || current.busy) transcript(r, current, zone, data)
-                else when (val status = data.transcribe(r)) {
-                    TranscriptStatus.NO_ARKA -> throw ToolFailure("NO_ARKA", "Arka is not installed: it is the app that writes recordings down.")
-                    TranscriptStatus.NO_MODEL -> throw ToolFailure("NO_MODEL", "Arka has no Whisper model yet: download one in Arka › Ajustes.")
-                    else -> transcript(r, TranscriptInfo(status), zone, data)
-                }
+                else ask(data, AskKind.TRANSCRIBE, r)
             }
             else -> rename(args, data, zone)
         }
@@ -120,7 +125,7 @@ object RecTools {
             ?: throw ToolFailure("BAD_ARGUMENT", "query must be text of up to 100 characters.")
         val limit = if (!args.has("limit")) LIMIT else integer(args.opt("limit"))?.takeIf { it in 1..LIMIT_MAX }
             ?: throw ToolFailure("BAD_ARGUMENT", "limit must be an integer from 1 to $LIMIT_MAX.")
-        val found = Search.filter(Search.sorted(data.recordings()), query)
+        val found = Search.filter(Search.sorted(data.recordings()), query) { Veil.name(it.name) }
         return JSONObject().put("count", found.size).put("recordings", JSONArray(found.take(limit.toInt()).map { summary(it, zone) }))
     }
 
@@ -128,11 +133,17 @@ object RecTools {
         val recording = find(args, data)
         val clean = (args.opt("name") as? String)?.takeIf { it.length <= 200 }?.let(Names::clean)
             ?: throw ToolFailure("BAD_ARGUMENT", "name must be text with letters or numbers (no / \\ : * ? \" < > |).")
+        if (Names.hides(clean)) throw ToolFailure("BAD_ARGUMENT", "name has invisible characters.")
         if (clean == recording.name) return JSONObject().put("recording", details(recording, zone))
-        val name = Names.unique(clean, data.recordings().filter { it.id != recording.id }.map { it.name })
-        val renamed = data.rename(recording, name)
-            ?: throw ToolFailure("NEEDS_PHONE", "This recording was made before Grabadora was reinstalled: rename it on the phone.")
-        return JSONObject().put("recording", details(renamed, zone))
+        if (!recording.own) throw ToolFailure("NEEDS_PHONE", "This recording was made before Grabadora was reinstalled: rename it on the phone.")
+        return ask(data, AskKind.RENAME, recording, clean)
+    }
+
+    private fun ask(data: RecorderData, kind: AskKind, r: Recording, name: String = ""): JSONObject {
+        if (!data.ask(Ask("", 0, kind, listOf(AskItem.of(r)), name))) throw ToolFailure("CANNOT_ASK", "Grabadora cannot show notifications, so it cannot ask the person: " +
+            "they can do it in Grabadora on the phone, or allow its notifications.")
+        return JSONObject().put("asked", true).put("done", false).put("needs_confirmation", true).put("id", r.id)
+            .put("note", "Not done yet: it happens only if the person opens the notification, reads it in Grabadora and taps «Confirmar» (within an hour).")
     }
 
     /**
@@ -148,7 +159,7 @@ object RecTools {
         if (part !in 1..parts) throw ToolFailure("BAD_ARGUMENT", "part must be between 1 and $parts.")
         val bytes = data.read(recording, (part - 1) * PART_BYTES, PART_BYTES)?.takeIf { it.isNotEmpty() || recording.size == 0L }
             ?: throw ToolFailure("NOT_FOUND", "The audio of recording ${recording.id} can't be read (it may have been deleted).")
-        return JSONObject().put("recording", summary(recording, zone).put("file_name", recording.fileName))
+        return JSONObject().put("recording", summary(recording, zone).put("file_name", Veil.file(recording)))
             .put("mime_type", recording.mime).put("part", part).put("parts", parts).put("part_bytes", bytes.size)
             .apply { if (part < parts) put("next_part", part + 1) }
             .put("how", "Join audio_base64 of parts 1 to $parts in order, decode it and you have the ${recording.extension} file to transcribe.")
@@ -160,7 +171,8 @@ object RecTools {
         .put("status", t.status.name).apply {
             if (t.status == TranscriptStatus.WORKING) put("progress", Math.round(t.progress * 100) / 100.0)
             if (t.status == TranscriptStatus.DONE) {
-                if (data.aiListen()) put("text", t.text)
+                // Codes said out loud come as ••••••; then «hidden» is true.
+                if (data.aiListen()) Veil.transcript(r, t.text).let { put("text", it).put("hidden", it != t.text) }
                 else put("text_hidden", "The person hasn't let the AI listen to recordings (Grabadora › Ajustes › «Dejar que la IA escuche las grabaciones»).")
             }
         }
@@ -170,7 +182,7 @@ object RecTools {
             ?: throw ToolFailure("BAD_ARGUMENT", "interruptions must be an integer from 0 to ${InterruptionLog.MAX}.")
         val s = data.status()
         val now = JSONObject().put("state", s.state)
-        if (s.state != "idle") now.put("name", s.name).put("seconds", Clock.seconds(s.elapsedMs)).put("length", Clock.timer(s.elapsedMs))
+        if (s.state != "idle") now.put("name", Veil.name(s.name)).put("seconds", Clock.seconds(s.elapsedMs)).put("length", Clock.timer(s.elapsedMs))
             .put("markers", s.markers).apply { if (s.pausedByOtherSound) put("paused_by", "another_sound") }
         return JSONObject().put("recorder", now)
             .put("format", JSONObject().put("type", s.format.key).apply {
@@ -194,12 +206,19 @@ object RecTools {
     private fun date(millis: Long, zone: ZoneId) = Instant.ofEpochMilli(millis).atZone(zone).toLocalDateTime().truncatedTo(ChronoUnit.SECONDS).toString()
 
     /** Name, date and time, length and weight: what a model needs to pick a recording (never where it is; the audio only through rec_audio). */
-    private fun summary(r: Recording, zone: ZoneId) = JSONObject().put("id", r.id).put("name", r.name).put("date", date(r.date, zone))
+    private fun summary(r: Recording, zone: ZoneId) = JSONObject().put("id", r.id).put("name", Veil.name(r.name)).put("date", date(r.date, zone))
         .put("seconds", Clock.seconds(r.durationMs)).put("length", Clock.duration(r.durationMs))
         .put("size_bytes", r.size).put("size", Clock.size(r.size, java.util.Locale.forLanguageTag("es"))).put("markers", r.markers.size)
 
+    /** Who started and stopped it. Of another app only its package: the name it gives itself could say anything. */
+    private fun origin(o: Origin, zone: ZoneId) = JSONObject().put("started_by", o.start.key).put("started", date(o.startedAt, zone)).apply {
+        if (o.start == StartDoor.OTHER_APP) put("app", o.app.ifEmpty { JSONObject.NULL })
+        o.stop?.let { put("stopped_by", it.key).put("stopped", date(o.stoppedAt, zone)) }
+        o.why?.let { put("interruption", it.key) }
+    }
+
     /** Never where the file is (no path, folder or uri): only what a model needs. */
-    private fun details(r: Recording, zone: ZoneId) = summary(r, zone).put("file_name", r.fileName)
+    private fun details(r: Recording, zone: ZoneId) = summary(r, zone).put("file_name", Veil.file(r)).put("origin", r.origin?.let { origin(it, zone) } ?: JSONObject.NULL)
         .put("markers", JSONArray(r.markers.mapIndexed { i, at ->
             JSONObject().put("n", i + 1).put("at_seconds", Clock.seconds(at)).put("at", Clock.position(at))
         }))

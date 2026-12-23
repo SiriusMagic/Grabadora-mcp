@@ -1,3 +1,53 @@
+# Grabadora 1.0.1: quién inició cada grabación, y la IA solo propone
+
+> **No probado en un teléfono real.** Pasa las pruebas en el ordenador, con datos inventados y ataques simulados.
+>
+> **Reduce el riesgo, no lo elimina.** Los códigos en nombres y transcripciones se reconocen por patrones: uno dicho o
+> escrito de una forma no prevista puede verse. Una app con permiso de **accesibilidad** puede leer la pantalla y tocar
+> por ti: contra eso esta app no puede hacer nada. Una app de inicio que muestre el widget puede pulsarlo igual que tú.
+
+**¿Puede otra app hacer que Grabadora grabe?**
+- Se probó cada puerta abierta a otras apps, con el micrófono ya permitido, y **ninguna empieza a grabar sin un toque**: la
+  orden «grabar», «grabar sonido», la orden de la cámara, las de la familia y las internas copiadas. El único botón que
+  graba al primer toque es el **widget**: dos toques sin querer dejan una grabación de unos segundos.
+- **«¿Quién la inició?»** (Detalles de cada grabación): desde dónde se inició y se detuvo (el botón rojo, el panel listo, el
+  widget, otra app y cuál, una interrupción) con la hora. Se guarda solo en el teléfono, desde esta versión: de las
+  anteriores no se sabe.
+- **Grabaciones de menos de 5 segundos con el widget:** se guardan, pero un aviso lo dice y Grabadora pregunta
+  «Conservar» o «Descartar».
+
+**Fallos corregidos**
+- Si dos apps pedían «grabar sonido», la segunda podía recibir la grabación hecha para la primera, o una anterior. Ahora
+  cada petición tiene su número y solo recibe la suya; la pantalla dice **qué app la pide**.
+- La notificación de grabación tenía Pausar, Reanudar y Guardar: una app con acceso a las notificaciones podía pulsarlos.
+  Ahora solo abre el panel, donde los tocas tú.
+- Cualquier app de la familia podía escribir la transcripción de cualquier grabación. Ahora solo Arka, y solo la que se pidió.
+- «Rellenado» de Arka recibía hasta 50 audios sin preguntar y sin mirar la conexión. Ahora deja una pregunta en el teléfono.
+- El permiso de lectura que se presta a Arka para transcribir se retira al llegar el texto.
+- Los toques a través de algo pintado encima no cuentan en el panel listo, en «Grabar para otra app» ni en las preguntas.
+
+**Lo que propone la IA**
+- `rec_rename` y `rec_transcribe` **solo proponen**. La notificación no lleva botones ni nombres: abre Grabadora, donde
+  lees la grabación (nombre, fecha, duración, peso) y el nombre final, y decides. Si cambió o caducó, no se hace nada.
+- Como mucho 3 propuestas esperando y 5 cada diez minutos (`TOO_MANY`); caducan en una hora.
+- `rec_get` dice quién inició y detuvo la grabación (`origin`). *Arka: «¿Quién inició la última grabación?».* No hay
+  herramienta para grabar, detener, compartir ni borrar.
+- El audio sigue saliendo solo con «Dejar que la IA escuche las grabaciones», apagado de fábrica.
+
+**Lo que sale hacia Arka e Inicio**
+- Códigos, tarjetas y cuentas en nombres y transcripciones salen como `••••••`, y no se pueden adivinar buscando. **El
+  audio, si dejas que la IA lo escuche, sale entero:** ahí nada se tapa.
+
+**Conexión con Arka**
+- **Solo tú la enciendes, dentro de Grabadora** (Ajustes › Conexión IPC con Gateway Hub). Arka solo puede pedirlo con una
+  notificación que abre esa pantalla.
+- **Dura 1, 7 o 30 días** (7 de fábrica). **Al actualizar queda apagada** y la app lo explica una vez.
+- **Toda petición va firmada**, siempre. Las versiones de Arka que no firman dejan de funcionar.
+
+**Lo que pierdes:** pausar y guardar desde la notificación (un toque más), un toque más para lo que propone la IA y encender
+de nuevo la conexión cada cierto tiempo. Si usas una app que pinta sobre la pantalla (un filtro de luz azul), esos toques
+no cuentan mientras esté encima.
+
 # Grabadora 1.0.0: interrupciones, widget, grabar para otras apps y reproducción en segundo plano
 
 > **No probado en un teléfono real.** Todo lo nuevo de esta versión pasa las pruebas unitarias y de pantalla
