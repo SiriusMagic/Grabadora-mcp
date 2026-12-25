@@ -1,5 +1,6 @@
 package com.zirakusa.grabadora
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -47,13 +48,14 @@ class ScreenshotsTest {
     private val values = MapValues()
     private val state = RecState(values, zone)
     private val transcribed = mutableListOf<Long>()
+    private var arkaOpened = 0
     private val toNotes = mutableListOf<Pair<Long, Boolean>>()
     private var recorded = 0
     private val renamed = mutableListOf<String>()
     private val deleted = mutableListOf<Long>()
     private val actions = AppActions(record = { state.askMic = true }, allowMic = { recorded++ },
         rename = { _, name -> renamed += name }, delete = { list -> deleted += list.map { it.id } },
-        transcribe = { transcribed += it.id }, toNotes = { r, delete -> toNotes += r.id to delete })
+        transcribe = { transcribed += it.id }, openArka = { arkaOpened++ }, toNotes = { r, delete -> toNotes += r.id to delete })
 
     private fun at(d: Int, h: Int, m: Int) = ZonedDateTime.of(2026, 11, d, h, m, 40, 0, zone).toInstant().toEpochMilli()
     private fun rec(id: Long, name: String, date: Long, ms: Long, size: Long, markers: List<Long> = emptyList()) =
@@ -165,6 +167,27 @@ class ScreenshotsTest {
         compose.onAllNodesWithText("Borrar y enviar a Notas").onLast().performClick()
         assertEquals(listOf(2L to false, 2L to true), toNotes)
         store.failed(3, com.zirakusa.grabadora.data.TranscriptStatus.NO_MODEL); state.transcriptsVersion++
+    }
+
+    /** Why Arka could not write it, with «Abrir Arka» only when that is what helps. */
+    @Test fun playerTranscriptArkaClosedOrBusy() {
+        val store = com.zirakusa.grabadora.data.TranscriptStore(values)
+        state.show(list); show()
+        compose.onNodeWithText("Reunión de equipo").performClick()
+        compose.onNodeWithText("Reunión de equipo", useUnmergedTree = true).performClick()
+        store.waiting(2); store.failedWith(2, "ARKA_STOPPED"); state.transcriptsVersion++
+        compose.onNodeWithText("Arka no estaba abierta o se cerró. Ábrela y reintenta.").assertExists()
+        compose.onNodeWithText("Reintentar").assertIsDisplayed()
+        shot("player-transcript-open-arka")
+        compose.onNodeWithText("Abrir Arka").performClick()
+        assertEquals(1, arkaOpened)
+        store.notNow(2, com.zirakusa.grabadora.data.TranscriptReason.BUSY); state.transcriptsVersion++
+        compose.onNodeWithText("Arka está ocupada", substring = true).assertExists()
+        compose.onNodeWithText("Abrir Arka").assertDoesNotExist()
+        compose.onNodeWithText("Reintentar").assertIsDisplayed()
+        shot("player-transcript-busy")
+        compose.onNodeWithText("Reintentar").performClick()
+        assertEquals(listOf(2L), transcribed)
     }
 
     @Test fun player() {

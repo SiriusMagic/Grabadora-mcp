@@ -8,12 +8,17 @@ import java.util.Locale
 /** Where a recording's text is: none yet, asked to Arka, being written, done, or why not. */
 enum class TranscriptStatus { NONE, WAITING, WORKING, DONE, FAILED, NO_MODEL, NO_ARKA }
 
-/** Which step failed in Arka (Arka 0.10.2 and newer say it), so the screen can say what to do. */
-enum class TranscriptReason { MODEL_OPEN, AUDIO_DENIED, AUDIO_UNREADABLE, AUDIO_UNSUPPORTED, WHISPER, REFUSED, ARKA_STOPPED, NO_ANSWER }
+/**
+ * Which step failed in Arka (Arka 0.10.2 and newer say it), so the screen can say what to do. [BUSY] is Arka 2's: in the
+ * first answer only, while the code that comes after says [NO_ANSWER].
+ */
+enum class TranscriptReason { MODEL_OPEN, AUDIO_DENIED, AUDIO_UNREADABLE, AUDIO_UNSUPPORTED, WHISPER, REFUSED, ARKA_STOPPED, NO_ANSWER, BUSY }
 
 data class TranscriptInfo(val status: TranscriptStatus, val progress: Float = 0f, val text: String = "", val reason: TranscriptReason? = null) {
     /** Asking again makes sense (nothing yet, or it went wrong). */
     val canAsk get() = status in setOf(TranscriptStatus.NONE, TranscriptStatus.FAILED, TranscriptStatus.NO_MODEL, TranscriptStatus.NO_ARKA)
+    /** What is missing is fixed inside Arka: «Abrir Arka». */
+    val needsArka get() = status == TranscriptStatus.NO_MODEL || reason in setOf(TranscriptReason.ARKA_STOPPED, TranscriptReason.MODEL_OPEN, TranscriptReason.WHISPER)
     val busy get() = status == TranscriptStatus.WAITING || status == TranscriptStatus.WORKING
 }
 
@@ -53,6 +58,15 @@ class TranscriptStore(private val kv: KeyValues, private val now: () -> Long = S
         kv.put("ts_$id", status.name); kv.put("tp_$id", null); kv.put("tr_$id", reason?.name); kv.put("tw_$id", null)
     }
 
+    /** Arka's first answer said it can't now ([reason]); the same news may already have come through the provider. */
+    fun notNow(id: Long, reason: TranscriptReason) { if (get(id).status != TranscriptStatus.DONE) failed(id, TranscriptStatus.FAILED, reason) }
+
+    /** Arka's error code. «NO_ANSWER» after a «busy» is the same news, told with less detail. */
+    fun failedWith(id: Long, error: String?) {
+        val reason = Transcripts.reason(error)
+        failed(id, Transcripts.status(error), if (reason == TranscriptReason.NO_ANSWER && get(id).reason == TranscriptReason.BUSY) TranscriptReason.BUSY else reason)
+    }
+
     /** Arka went away (or never answered) while this one was still on its way; false when it had already finished. */
     fun gaveUp(id: Long, reason: TranscriptReason): Boolean {
         if (!get(id).busy) return false
@@ -79,6 +93,9 @@ object Transcripts {
 
     /** The failed step inside Arka's error code, when it said one. */
     fun reason(error: String?) = TranscriptReason.entries.firstOrNull { it.name == error }
+
+    /** Why Arka 2 can't now, in the `reason` of its first answer; null when the text is coming (or Arka is 1.1.2). */
+    fun notNow(reason: String?) = when (reason) { "open_arka" -> TranscriptReason.ARKA_STOPPED; "busy" -> TranscriptReason.BUSY; else -> null }
 
     /** Recordings with no text yet (newest first, at most [max]): what «Rellenado» in Arka may write down. */
     fun pending(recordings: List<Recording>, store: TranscriptStore, max: Int = 20) =

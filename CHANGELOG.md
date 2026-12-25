@@ -1,3 +1,17 @@
+# Grabadora 1.0.2: por qué Arka no pudo transcribir
+
+> **No probado en un teléfono real.** Pasa las pruebas en el ordenador, con respuestas de Arka simuladas.
+
+- **«Arka está ocupada» y «Arka no estaba abierta»** tienen cada una su mensaje. Arka 2 solo transcribe mientras está
+  abierta; antes la tarjeta pedía actualizar Arka aunque no hiciera falta.
+- **«Abrir Arka»** cuando el arreglo está en Arka: cerrada, sin modelo de voz o con un modelo que falla.
+- Los mensajes sobre el modelo de voz ya no nombran una página de Arka que no existe en Arka 2.
+- «Abrir Arka» encuentra también Arka Prueba.
+- «Reintentar» ya no se queda fuera de la tarjeta cuando el mensaje es largo.
+- Sin permisos nuevos.
+
+**MCP e intenciones:** ninguna nueva. `rec_transcript` da el mismo estado que antes; lo nuevo es el mensaje de la pantalla.
+
 # Grabadora 1.0.1: quién inició cada grabación, y la IA solo propone
 
 > **No probado en un teléfono real.** Pasa las pruebas en el ordenador, con datos inventados y ataques simulados.

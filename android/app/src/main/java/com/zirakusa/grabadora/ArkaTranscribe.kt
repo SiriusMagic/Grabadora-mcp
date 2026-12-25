@@ -66,7 +66,8 @@ object ArkaTranscribe {
         store.waiting(r.id); changed()
         val reply = Messenger(Handler(Looper.getMainLooper()) { m ->
             when (m.arg1) {
-                ACCEPTED -> Unit
+                // Accepted, but Arka 2 may say in the same answer why it can't now: it kept nothing.
+                ACCEPTED -> Transcripts.notNow(runCatching { m.data.getString("reason") }.getOrNull())?.let { store.notNow(r.id, it); release(app, r.id); back() }
                 NO_MODEL -> { store.failed(r.id, TranscriptStatus.NO_MODEL); release(app, r.id); back() }
                 else -> { store.failed(r.id, TranscriptStatus.FAILED, TranscriptReason.REFUSED); release(app, r.id); back() }
             }
@@ -129,7 +130,7 @@ class TranscriptsProvider : ContentProvider() {
                 if (id == null || !store.expects(id)) return null
                 val status = Transcripts.status(extras.getString("error"))
                 if (status == TranscriptStatus.DONE) store.done(id, extras.getString("text").orEmpty(), extras.getString("srt"))
-                else store.failed(id, status, Transcripts.reason(extras.getString("error")))
+                else store.failedWith(id, extras.getString("error"))
                 ArkaTranscribe.release(context, id); ArkaTranscribe.takeBack(context, id, caller)
             }
             "pending_transcripts" -> {

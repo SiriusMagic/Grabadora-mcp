@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.NoteAdd
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Subject
@@ -23,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -70,27 +72,34 @@ import com.zirakusa.grabadora.ui.theme.RecColors
                 else LinearProgressIndicator(Modifier.fillMaxWidth(), color = RecColors.Accent, trackColor = RecColors.Chip)
             }
             else -> {
-                Text(stringResource(when (t.status) {
-                    TranscriptStatus.FAILED -> R.string.transcript_failed
-                    TranscriptStatus.NO_MODEL -> R.string.transcript_no_model
-                    TranscriptStatus.NO_ARKA -> R.string.transcript_no_arka
-                    else -> R.string.transcript_hint
-                }), color = if (t.status == TranscriptStatus.NONE) RecColors.Muted else RecColors.Danger, fontSize = 14.sp)
-                t.reason?.let { why ->
-                    Text(stringResource(when (why) {
-                        TranscriptReason.MODEL_OPEN -> R.string.transcript_why_model
-                        TranscriptReason.AUDIO_DENIED -> R.string.transcript_why_denied
-                        TranscriptReason.AUDIO_UNREADABLE -> R.string.transcript_why_unreadable
-                        TranscriptReason.AUDIO_UNSUPPORTED -> R.string.transcript_why_unsupported
-                        TranscriptReason.WHISPER -> R.string.transcript_why_whisper
-                        TranscriptReason.REFUSED -> R.string.transcript_why_refused
-                        TranscriptReason.ARKA_STOPPED -> R.string.transcript_why_stopped
-                        TranscriptReason.NO_ANSWER -> R.string.transcript_why_silent
-                    }), color = RecColors.Muted, fontSize = 13.sp)
+                // The words scroll if they don't fit: the buttons are never pushed out of the card.
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(when (t.status) {
+                        TranscriptStatus.FAILED -> R.string.transcript_failed
+                        TranscriptStatus.NO_MODEL -> R.string.transcript_no_model
+                        TranscriptStatus.NO_ARKA -> R.string.transcript_no_arka
+                        else -> R.string.transcript_hint
+                    }), color = if (t.status == TranscriptStatus.NONE) RecColors.Muted else RecColors.Danger, fontSize = 14.sp)
+                    t.reason?.let { why ->
+                        Text(stringResource(when (why) {
+                            TranscriptReason.MODEL_OPEN -> R.string.transcript_why_model
+                            TranscriptReason.AUDIO_DENIED -> R.string.transcript_why_denied
+                            TranscriptReason.AUDIO_UNREADABLE -> R.string.transcript_why_unreadable
+                            TranscriptReason.AUDIO_UNSUPPORTED -> R.string.transcript_why_unsupported
+                            TranscriptReason.WHISPER -> R.string.transcript_why_whisper
+                            TranscriptReason.REFUSED -> R.string.transcript_why_refused
+                            TranscriptReason.ARKA_STOPPED -> R.string.transcript_why_stopped
+                            TranscriptReason.NO_ANSWER -> R.string.transcript_why_silent
+                            TranscriptReason.BUSY -> R.string.transcript_why_busy
+                        }), color = RecColors.Muted, fontSize = 13.sp)
+                    }
                 }
-                Button({ actions.transcribe(r) }, colors = ButtonDefaults.buttonColors(containerColor = RecColors.Accent, contentColor = RecColors.OnAccent)) {
-                    Icon(Icons.Outlined.Subject, null)
-                    Text(stringResource(if (t.status == TranscriptStatus.NONE) R.string.transcript_ask else R.string.transcript_retry), Modifier.padding(start = 8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    if (t.needsArka) Action(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.transcript_open_arka), actions.openArka)
+                    Button({ actions.transcribe(r) }, colors = ButtonDefaults.buttonColors(containerColor = RecColors.Accent, contentColor = RecColors.OnAccent)) {
+                        Icon(Icons.Outlined.Subject, null)
+                        Text(stringResource(if (t.status == TranscriptStatus.NONE) R.string.transcript_ask else R.string.transcript_retry), Modifier.padding(start = 8.dp))
+                    }
                 }
             }
         }

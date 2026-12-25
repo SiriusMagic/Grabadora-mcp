@@ -164,6 +164,20 @@ class DataTest {
         assertEquals("Texto.\n\n— Grabadora · 3 dic 2026, 10:25 · 01:02", Transcripts.noteBody(r, " Texto. ", zone))
     }
 
+    /** Arka 2 closed or in use: its first answer and the provider say it, in any order; Arka 1.1.2 sends no reason. */
+    @Test fun arkaCannotNow() {
+        assertEquals(TranscriptReason.ARKA_STOPPED, Transcripts.notNow("open_arka")); assertEquals(TranscriptReason.BUSY, Transcripts.notNow("busy"))
+        assertEquals(null, Transcripts.notNow(null)); assertEquals(null, Transcripts.notNow("other"))
+        val store = TranscriptStore(MapValues())
+        store.waiting(1); store.notNow(1, TranscriptReason.BUSY); store.failedWith(1, "NO_ANSWER"); assertEquals(TranscriptReason.BUSY, store.get(1).reason)
+        store.waiting(2); store.failedWith(2, "NO_ANSWER"); assertEquals(TranscriptReason.NO_ANSWER, store.get(2).reason)
+        store.notNow(2, TranscriptReason.BUSY); assertEquals(TranscriptReason.BUSY, store.get(2).reason); assertTrue(store.get(2).canAsk); assertFalse(store.get(2).needsArka)
+        store.waiting(2); store.failedWith(2, "NO_ANSWER"); assertEquals(TranscriptReason.NO_ANSWER, store.get(2).reason)     // a new try starts clean
+        store.waiting(3); store.failedWith(3, "ARKA_STOPPED"); assertTrue(store.get(3).needsArka)
+        store.failedWith(3, "NO_MODEL"); assertTrue(store.get(3).needsArka); assertEquals(TranscriptStatus.NO_MODEL, store.get(3).status)
+        store.done(4, "Listo.", null); store.notNow(4, TranscriptReason.BUSY); assertEquals("Listo.", store.get(4).text); assertEquals(TranscriptStatus.DONE, store.get(4).status)
+    }
+
     /** «Estados y errores» of the list: its silhouette until read, an error only when nothing is shown, and the player. */
     @Test fun listLoadStates() {
         val state = com.zirakusa.grabadora.ui.RecState(MapValues())

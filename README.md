@@ -4,9 +4,9 @@ Grabadora de sonido para Android, clara u oscura con acento rojo. Parte de la fa
 Notas, Filem, Nivel, Reloj y las demás: tu IA (Claude, ChatGPT…) puede **ver y renombrar tus grabaciones** por MCP,
 nunca grabar ni escuchar.
 
-## Estado (1.0.1)
+## Estado (1.0.2)
 
-> Lo nuevo de 1.0.1 está probado con pruebas unitarias y de pantalla, **no en un teléfono real**.
+> Lo nuevo de 1.0.1 y 1.0.2 está probado con pruebas unitarias y de pantalla, **no en un teléfono real**.
 
 - **Grabar:** la cápsula roja «Grabar» se abre en el panel: onda en vivo con regla y cabezal, reloj, pausa, marcas,
   Guardar y ✕ (pregunta antes de descartar). M4A (AAC) o AMR en Música/Grabadora, también con la pantalla apagada
@@ -35,7 +35,7 @@ nunca grabar ni escuchar.
   anuncios ni estadísticas; sin permiso de internet. Las grabaciones viven en Música › Grabadora: en Android 10 o
   posterior **no se borran al desinstalar** la app. Lo que no se hará (grabar llamadas, funciones del fabricante) está en [`ROADMAP.md`](ROADMAP.md).
 
-APK: [`android/Grabadora-1.0.1.apk`](android/Grabadora-1.0.1.apk) (`com.zirakusa.grabadora`, versión 12).
+APK: [`android/Grabadora-1.0.2.apk`](android/Grabadora-1.0.2.apk) (`com.zirakusa.grabadora`, versión 13).
 
 ## Firma (cambia en 1.0.0)
 
@@ -43,7 +43,7 @@ El APK está firmado con la clave de depuración de este entorno (SHA-256 `63:C0
 (`34:B8:87:16…:82:D4`). La conexión con Arka (Gateway Hub) y el resumen de Inicio usan permisos de firma: **solo funcionan
 con apps firmadas con esta misma clave**.
 
-Si tienes 0.7.3: **desinstálala una vez** antes de instalar 1.0.1 (Android no actualiza sobre otra firma).
+Si tienes 0.7.3: **desinstálala una vez** antes de instalar 1.0.2 (Android no actualiza sobre otra firma).
 - **Sobreviven** las grabaciones en Android 10 o posterior (están en Música › Grabadora, fuera de la app). Para verlas
   tras reinstalar, enciende Ajustes › «Grabaciones anteriores» (leer audio); renombrarlas o borrarlas pedirá permiso.
 - **Se pierden** los ajustes, las marcas, las ondas guardadas y los textos de Arka (viven dentro de la app).

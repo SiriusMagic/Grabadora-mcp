@@ -256,7 +256,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openArka() {
-        val open = packageManager.getLaunchIntentForPackage("com.zirakusa.gatewayhub")
+        val open = ArkaTranscribe.ARKA.firstNotNullOfOrNull(packageManager::getLaunchIntentForPackage)
         if (open != null) startActivity(open) else Toast.makeText(this, R.string.mcp_no_arka, Toast.LENGTH_LONG).show()
     }
 
